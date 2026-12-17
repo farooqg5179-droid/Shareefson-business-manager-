@@ -432,7 +432,7 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
             const quantity = Number(item?.quantity || 1);
             const rate = Number(item?.rate || 0);
             return description ? `${description} x ${quantity} @ Rs. ${rate}` : "";
-          }).filter(Boolean).join("\\n")
+          }).filter(Boolean).join(" | ")
         : str(p.items);
 
       const row = {
