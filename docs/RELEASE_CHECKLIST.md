@@ -13,7 +13,7 @@
 ## Production checks still required
 - Review and apply the Supabase advisor recommendations for foreign-key indexes and duplicate RLS policies through a reviewed migration.
 - Enable leaked-password protection in Supabase Auth settings.
-- Deploy the updated `ai-automation-v2` Edge Function after the CI checks pass.
+- [x] Deploy the updated `ai-automation-v2` Edge Function (Supabase reports version 27, JWT verification enabled).
 - Test customer, booking, quotation, invoice, payment and expense flows using a real signed-in test account.
 - Test WhatsApp delivery with Meta credentials and verify delivery receipts. AI follow-up and WhatsApp actions currently prepare messages only.
 - Build and install the Android APK on a physical device before releasing it.
