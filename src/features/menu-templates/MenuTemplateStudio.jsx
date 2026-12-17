@@ -86,7 +86,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
     e.preventDefault();
     if (!userId) return setMessage("Please sign in again.");
     if (!form.name.trim()) return setMessage("Template name is required.");
-    if (!form.menu_sections.some(s => s.items.some(i => i.name.trim()))) return setMessage("Add at least one menu item.");
+    if (!form.menu_sections.some(s => s.items.some(i => i.name.trim())) && !form.inclusions.length && !form.per_head_price && !form.package_price) return setMessage("Add at least one menu item, service, or package price before saving.");
     setSaving(true); setMessage("");
     const payload = { user_id: userId, name: form.name.trim(), template_data: { ...form, logo_url: businessProfile.logo_url || form.logo_url || "", business_name: businessProfile.business_name || "SHAREEF SONS", phone: businessProfile.phone || "0311-7400125", whatsapp_number: businessProfile.whatsapp_number || "0306-7095007", menu_sections: form.menu_sections.map(s => ({ ...s, items: s.items.filter(i => i.name.trim()) })) }, updated_at: new Date().toISOString() };
     const query = editingId ? supabase.from("ss_menu_templates").update(payload).eq("id", editingId).eq("user_id", userId) : supabase.from("ss_menu_templates").insert(payload);
@@ -118,8 +118,8 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
   return <main className="dashboard ss-template-studio">
     <header className="ss-template-head"><div><p className="ss-eyebrow">SHAREEF SONS EVENTS ORGANIZER</p><h2>Menu & Package Designer</h2><span>Design once. Save forever. Reuse for every offer.</span></div><button type="button" className="secondary-button" onClick={load}>Refresh</button></header>
     {form ? <div className="ss-studio-layout">
-      <form className="form-card ss-studio-form" onSubmit={saveTemplate}>
-        <div className="ss-form-title"><h3>{editingId ? "Edit Saved Design" : "Create Package Design"}</h3><button type="button" className="secondary-button" onClick={() => { setForm(null); setEditingId(null); }}>Close</button></div>
+      <form id="ss-template-save-form" className="form-card ss-studio-form" onSubmit={saveTemplate}>
+        <div className="ss-form-title"><h3>{editingId ? "Edit Saved Design" : "Create Package Design"}</h3><div className="ss-form-top-actions"><button type="submit" className="gold-button" disabled={saving}>{saving ? "Saving..." : "Save Template"}</button><button type="button" className="secondary-button" onClick={() => { setForm(null); setEditingId(null); }}>Close</button></div></div>
         <label>Saved template name</label><input value={form.name} onChange={e => update("name", e.target.value)} required placeholder="Special Winter Offer"/>
         <h4>Poster Content</h4>
         <label>Main heading</label><input value={form.headline} onChange={e => update("headline", e.target.value)} placeholder="SPECIAL WINTER OFFER"/>
@@ -182,7 +182,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
       <section className="ss-studio-intro"><div><h3>Your saved design library</h3><p>Reusable package posters. No customer name, date or venue fields. Add prices only when needed.</p></div><button className="gold-button" onClick={newTemplate}>＋ Create New Design</button></section>
       {message && <p className="form-message">{message}</p>}
       <section className="ss-template-list"><div className="ss-list-title"><h3>Saved Templates</h3><span>{templates.length} designs</span></div>
-        {loading ? <div className="empty-card">Loading designs...</div> : templates.length === 0 ? <div className="empty-card">No saved designs yet. Create your first package poster.</div> : templates.map(row => <div className="ss-template-row" key={row.id}><div><b>{row.name}</b><span>{row.template_data?.package_type || "Package"} · {row.template_data?.headline || "Reusable design"} · Updated {new Date(row.updated_at).toLocaleDateString("en-PK")}</span></div><div className="ss-template-row-actions"><button className="secondary-button" onClick={() => editTemplate(row)}>Customize</button><button className="mini-danger" onClick={() => deleteTemplate(row)}>Delete</button></div></div>)}
+        {loading ? <div className="empty-card">Loading designs...</div> : templates.length === 0 ? <div className="empty-card">No saved designs yet. Create your first package poster.</div> : templates.map(row => <div className="ss-template-row" key={row.id}><div><b>{row.name}</b><span>{row.template_data?.package_type || "Package"} · {row.template_data?.headline || "Reusable design"} · Updated {new Date(row.updated_at).toLocaleDateString("en-PK")}</span></div><div className="ss-template-row-actions"><button className="secondary-button" onClick={() => editTemplate(row)}>Open / Customize</button><button className="mini-danger" onClick={() => deleteTemplate(row)}>Delete</button></div></div>)}
       </section>
     </>}
   </main>;
