@@ -1707,6 +1707,7 @@ function App() {
             <button onClick={() => openNewBooking()}>＋ New Booking</button>
             <button onClick={() => openNewInvoice()}>＋ Create Invoice</button>
             <button onClick={() => setCurrentPage("quotations")}>＋ New Quotation</button>
+            <button onClick={() => setCurrentPage("menu-templates")}>✦ Template Gallery</button>
             <button onClick={() => { setPaymentType("in"); setCurrentPage("payments"); }}>＋ Payment In</button>
             <button onClick={() => { setPaymentType("out"); setCurrentPage("payments"); }}>＋ Payment Out</button>
             <button onClick={() => setCurrentPage("notes")}>＋ Add Note</button>
