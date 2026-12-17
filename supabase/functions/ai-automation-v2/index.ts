@@ -633,9 +633,9 @@ Deno.serve(async (req) => {
       if (claimError) throw new Error("Could not claim AI confirmation: " + claimError.message);
       if (!claimed) return reply({ error: "This request is already being processed or has been processed." }, 409);
 
-      const ctx = await loadContext(db, authData.user.id);
       let result: any;
       try {
+        const ctx = await loadContext(db, authData.user.id);
         result = await execute(db, authData.user.id, planClean(log.plan), ctx);
       } catch (executionError) {
         await db
