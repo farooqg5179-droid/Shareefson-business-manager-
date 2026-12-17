@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
+import { supabase } from "../../lib/supabase";
 import { confirmAIAutomation, previewAIAutomation } from "./aiAutomationService";
 import "./aiAutomation.css";
 
@@ -65,11 +66,34 @@ function speakText(text) {
   }
 }
 
-function AIQuotationPoster({ data }) {
+function AIQuotationPoster({ data, session }) {
   const [exporting, setExporting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const template = data?.template_data;
   if (!template || data?.type !== "simple_quotation_draft") return null;
   const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+  async function saveToGallery() {
+    const userId = session?.user?.id;
+    if (!userId) { setSaveMessage("Please sign in again to save this design."); return; }
+    setSaving(true); setSaveMessage("");
+    const title = String(template.name || data.template_name || "AI Quotation").trim();
+    const templateData = {
+      ...template, name: title, headline: template.headline || "MENU QUOTATION",
+      badge: template.badge || "CUSTOMER QUOTATION",
+      menu_sections: (template.menu_sections || []).map((section, index) => ({
+        ...section, id: section.id || "ai-section-" + index,
+        items: (section.items || []).map((item, itemIndex) => ({ ...item, id: item.id || "ai-item-" + index + "-" + itemIndex, detail: item.detail || "" }))
+      })),
+      inclusions: Array.isArray(template.inclusions) ? template.inclusions : [],
+      logo_url: template.logo_url || "", theme: "gold"
+    };
+    const { error } = await supabase.from("ss_menu_templates").insert({ user_id: userId, name: title, template_data: templateData, updated_at: new Date().toISOString() });
+    setSaving(false);
+    if (error) { setSaveMessage("Could not save to Template Gallery: " + error.message); return; }
+    setSaved(true); setSaveMessage("Saved to Template Gallery. Find it in Menu Templates to reuse it.");
+  }
   async function exportPoster() {
     const node = document.getElementById("ss-ai-quotation-poster");
     if (!node) return;
@@ -83,7 +107,7 @@ function AIQuotationPoster({ data }) {
     } finally { setExporting(false); }
   }
   return <section className="ss-ai-quotation-wrap">
-    <div className="ss-ai-quotation-toolbar"><div><b>Quotation Design</b><small>Template: {data.template_name || template.name}</small></div><button type="button" onClick={exportPoster} disabled={exporting}>{exporting ? "Preparing PDF..." : "Download Quotation PDF"}</button></div>
+    <div className="ss-ai-quotation-toolbar"><div><b>Quotation Design</b><small>Template: {data.template_name || template.name}</small></div><div className="ss-ai-quotation-actions"><button type="button" className="ss-ai-save-template" onClick={saveToGallery} disabled={saving || saved}>{saved ? "Saved to Template Gallery" : saving ? "Saving..." : "Save to Template Gallery"}</button><button type="button" onClick={exportPoster} disabled={exporting}>{exporting ? "Preparing PDF..." : "Download Quotation PDF"}</button></div></div>{saveMessage && <p className="ss-ai-save-message" role="status">{saveMessage}</p>}
     <article id="ss-ai-quotation-poster" className="ss-ai-quotation-poster">
       <div className="ss-ai-quotation-frame">
         <div className="ss-ai-quotation-brand">{template.logo_url ? <img src={template.logo_url} alt="Shareef Sons logo"/> : <div className="ss-ai-quotation-monogram">SS</div>}<div><b>{template.business_name || "SHAREEF SONS"}</b><small>EVENTS ORGANIZER</small></div></div>
@@ -108,7 +132,7 @@ function AIQuotationPoster({ data }) {
   </section>;
 }
 
-export default function AICommandCenter() {
+export default function AICommandCenter({ session }) {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState(null);
   const [chatHistory, setChatHistory] = useState(() => {
@@ -370,7 +394,7 @@ export default function AICommandCenter() {
 
           {result.message && <div className="ai-result-message">{result.message}</div>}
 
-          {result.data?.type === "simple_quotation_draft" && <AIQuotationPoster data={result.data} />}
+          {result.data?.type === "simple_quotation_draft" && <AIQuotationPoster data={result.data} session={session} />}
 
           {rows && rows.length > 0 && (
             <div className="ai-readable-results">
