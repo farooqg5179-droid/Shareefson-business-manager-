@@ -32,13 +32,20 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [message, setMessage] = useState("");
+  const [savedMenu, setSavedMenu] = useState([]);
+  const [selectedSavedMenu, setSelectedSavedMenu] = useState("");
+  const [customService, setCustomService] = useState("");
   const userId = session?.user?.id;
 
   const load = useCallback(async () => {
     if (!userId) { setLoading(false); setMessage("Please sign in again."); return; }
     setLoading(true);
-    const { data, error } = await supabase.from("ss_menu_templates").select("*").eq("user_id", userId).order("updated_at", { ascending: false });
+    const [{ data, error }, menuResult] = await Promise.all([
+      supabase.from("ss_menu_templates").select("*").eq("user_id", userId).order("updated_at", { ascending: false }),
+      supabase.from("ss_menu_pricing").select("id,item_name,category,price_per_unit,price_unit").eq("user_id", userId).eq("is_active", true).order("item_name").limit(500)
+    ]);
     if (error) setMessage(error.message); else setTemplates(data || []);
+    if (!menuResult.error) setSavedMenu(menuResult.data || []);
     setLoading(false);
   }, [userId]);
   useEffect(() => { load(); }, [load]);
@@ -60,6 +67,19 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
   }
   function addSection() { update("menu_sections", [...form.menu_sections, { id: crypto.randomUUID(), title: "MORE ITEMS", items: [makeItem()] }]); }
   function addItem(si) { updateSection(si, "items", [...form.menu_sections[si].items, makeItem()]); }
+  function addSavedMenuItem() {
+    const selected = savedMenu.find(item => String(item.id) === String(selectedSavedMenu));
+    if (!selected) return;
+    const targetIndex = Math.max(0, form.menu_sections.length - 1);
+    updateSection(targetIndex, "items", [...form.menu_sections[targetIndex].items, { ...makeItem(), name: selected.item_name, detail: selected.price_per_unit ? money(selected.price_per_unit) + (selected.price_unit ? " / " + selected.price_unit : "") : "" }]);
+    setSelectedSavedMenu("");
+  }
+  function addCustomService() {
+    const value = customService.trim();
+    if (!value) return;
+    if (!form.inclusions.some(item => item.toLowerCase() === value.toLowerCase())) update("inclusions", [...form.inclusions, value]);
+    setCustomService("");
+  }
   function toggleInclusion(value) { update("inclusions", form.inclusions.includes(value) ? form.inclusions.filter(x => x !== value) : [...form.inclusions, value]); }
 
   async function saveTemplate(e) {
@@ -109,6 +129,17 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
         <div className="ss-two-col"><div><label>Per head price (optional)</label><input type="number" min="0" value={form.per_head_price} onChange={e => update("per_head_price", e.target.value)} placeholder="1500"/></div><div><label>Minimum guests (optional)</label><input type="number" min="1" value={form.minimum_guests} onChange={e => update("minimum_guests", e.target.value)} placeholder="200"/></div></div>
         <label>Complete package price (optional)</label><input type="number" min="0" value={form.package_price} onChange={e => update("package_price", e.target.value)} placeholder="Leave blank if not needed"/>
         <h4>Menu Sections</h4>
+        <div className="ss-saved-menu-picker">
+          <label htmlFor="ss-saved-menu-select">Add from Saved Menu / Pricing</label>
+          <div className="ss-saved-menu-controls">
+            <select id="ss-saved-menu-select" value={selectedSavedMenu} onChange={e => setSelectedSavedMenu(e.target.value)}>
+              <option value="">Select a saved menu item...</option>
+              {savedMenu.map(item => <option key={item.id} value={item.id}>{item.item_name}{item.price_per_unit ? " · " + money(item.price_per_unit) + (item.price_unit ? " / " + item.price_unit : "") : ""}</option>)}
+            </select>
+            <button type="button" className="secondary-button" onClick={addSavedMenuItem} disabled={!selectedSavedMenu}>＋ Add Selected</button>
+          </div>
+          <small>Saved items can be selected here, or type any new item manually below.</small>
+        </div>
         {form.menu_sections.map((section, si) => <div className="ss-item-editor" key={section.id}>
           <label>Section heading</label><input value={section.title} onChange={e => updateSection(si, "title", e.target.value)} placeholder="MAIN MENU"/>
           {section.items.map((item, ii) => <div className="ss-poster-item-editor" key={item.id}>
@@ -120,8 +151,10 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
           <button type="button" className="mini-danger" onClick={() => update("menu_sections", form.menu_sections.filter((_, index) => index !== si))}>Remove section</button>
         </div>)}
         <button type="button" className="secondary-button" onClick={addSection}>＋ Add menu section</button>
-        <h4>What's Included</h4>
-        <div className="ss-inclusion-options">{["Fresh naan / roti","Fresh salad","Cold drink & water","Waiters & service","Stage","Tent","Lighting","Generator","Tables & chairs","Decoration","Ice cream","Setup & management"].map(item => <label key={item}><input type="checkbox" checked={form.inclusions.includes(item)} onChange={() => toggleInclusion(item)}/>{item}</label>)}</div>
+        <h4>Other Services & Add-ons</h4>
+        <p className="ss-custom-service-help">Choose a service or add any client-specific requirement, even if it is not already saved.</p>
+        <div className="ss-inclusion-options">{["Fresh naan / roti","Fresh salad","Cold drink & water","Waiters & service","Stage","Tent","Lighting","Generator","Tables & chairs","Decoration","Ice cream","Setup & management","Chokhat / Entrance Gate","SMD Screen","LED Wall","Sound System","DJ / Music","Stage Truss","Floral Decoration","Photography","Videography","Generator Backup","VIP Seating","Red Carpet","Custom Branding"].map(item => <label key={item}><input type="checkbox" checked={form.inclusions.includes(item)} onChange={() => toggleInclusion(item)}/>{item}</label>)}</div>
+        <div className="ss-custom-service-add"><input value={customService} onChange={e => setCustomService(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addCustomService(); } }} placeholder="Other service (e.g. Chokhat, SMD Screen, special setup)"/><button type="button" className="secondary-button" onClick={addCustomService} disabled={!customService.trim()}>＋ Add Service</button></div>
         <label>Additional offer details</label><textarea rows="3" value={form.footer} onChange={e => update("footer", e.target.value)} placeholder="Booking open now..."/>
         <label>Terms (optional)</label><textarea rows="2" value={form.terms} onChange={e => update("terms", e.target.value)}/>
         <label className="ss-check-line"><input type="checkbox" checked={form.show_rates} onChange={e => update("show_rates", e.target.checked)}/> Show individual item rates (optional)</label>
@@ -131,7 +164,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
       <section className="ss-preview-wrap"><div className="ss-preview-toolbar"><b>Live Poster Preview</b><span>Luxury Gold Edition</span></div>
         <article id="ss-menu-package-poster" className={`ss-package-poster theme-${form.theme || "gold"}`}>
           <div className="ss-poster-frame">
-            <div className="ss-poster-brand">{businessProfile.logo_url ? <img src={businessProfile.logo_url} alt="Shareef Sons logo"/> : <div className="ss-poster-monogram">SS</div>}<div><b>{businessProfile.business_name || "SHAREEF SONS"}</b><small>EVENTS ORGANIZER</small></div></div>
+            <div className="ss-poster-brand">{businessProfile.logo_url || form.logo_url ? <img className="ss-poster-logo-clean" src={businessProfile.logo_url || form.logo_url} alt="Shareef Sons logo"/> : <div className="ss-poster-monogram">SS</div>}<div><b>{businessProfile.business_name || "SHAREEF SONS"}</b><small>EVENTS ORGANIZER</small></div></div>
             <div className="ss-poster-rule"/>
             <div className="ss-poster-ribbon">{form.badge || "SPECIAL OFFER"}</div>
             <h1>{form.headline || form.name}</h1><p className="ss-poster-subtitle">{form.subheadline}</p>
