@@ -408,3 +408,9 @@
 .ss-ai-quotation-actions button:disabled{opacity:.65;cursor:not-allowed}
 .ss-ai-save-message{font-size:12px;color:#75612d;margin:8px 0}
 @media(max-width:560px){.ss-ai-quotation-actions{width:100%;justify-content:stretch}.ss-ai-quotation-actions button{flex:1}}
+
+/* Keep the uploaded white-backed logo visually integrated with the ivory quotation paper. */
+.ss-ai-quotation-brand img{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;mix-blend-mode:multiply;object-fit:contain}
+.ss-ai-quotation-brand{background:transparent}
+.ss-ai-quotation-frame{background:#fffdf7}
+.ss-ai-quotation-poster{background:#fffdf7}
