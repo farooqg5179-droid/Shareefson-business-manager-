@@ -83,18 +83,56 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
   function toggleInclusion(value) { update("inclusions", form.inclusions.includes(value) ? form.inclusions.filter(x => x !== value) : [...form.inclusions, value]); }
 
   async function saveTemplate(e) {
-    e.preventDefault();
-    if (!userId) return setMessage("Please sign in again.");
-    if (!form.name.trim()) return setMessage("Template name is required.");
-    if (!form.menu_sections.some(s => s.items.some(i => i.name.trim())) && !form.inclusions.length && !form.per_head_price && !form.package_price) return setMessage("Add at least one menu item, service, or package price before saving.");
+    e?.preventDefault?.();
+    const activeUserId = session?.user?.id;
+    if (!activeUserId) { setMessage("Save failed: session missing. Please sign in again."); return; }
+    if (!supabase) { setMessage("Save failed: Supabase is not configured."); return; }
+    if (!form?.name?.trim()) { setMessage("Template name is required."); return; }
+    if (!form.menu_sections.some(section => section.items.some(item => item.name.trim())) && !form.inclusions.length && !form.per_head_price && !form.package_price) {
+      setMessage("Add at least one menu item, service, or package price before saving."); return;
+    }
     setSaving(true); setMessage("");
-    const payload = { user_id: userId, name: form.name.trim(), template_data: { ...form, logo_url: businessProfile.logo_url || form.logo_url || "", business_name: businessProfile.business_name || "SHAREEF SONS", phone: businessProfile.phone || "0311-7400125", whatsapp_number: businessProfile.whatsapp_number || "0306-7095007", menu_sections: form.menu_sections.map(s => ({ ...s, items: s.items.filter(i => i.name.trim()) })) }, updated_at: new Date().toISOString() };
-    const query = editingId ? supabase.from("ss_menu_templates").update(payload).eq("id", editingId).eq("user_id", userId) : supabase.from("ss_menu_templates").insert(payload);
-    const { error } = await query;
-    setSaving(false);
-    if (error) return setMessage("Save failed: " + error.message);
-    setMessage("Design saved. You can reuse it any time.");
-    setForm(null); setEditingId(null); await load();
+    try {
+      const templateData = {
+        ...form,
+        name: form.name.trim(),
+        logo_url: businessProfile.logo_url || form.logo_url || "",
+        business_name: businessProfile.business_name || "SHAREEF SONS",
+        phone: businessProfile.phone || "0311-7400125",
+        whatsapp_number: businessProfile.whatsapp_number || "0306-7095007",
+        menu_sections: form.menu_sections.map(section => ({
+          ...section, items: section.items.filter(item => item.name.trim())
+        }))
+      };
+      const payload = {
+        user_id: activeUserId,
+        name: form.name.trim(),
+        template_data: templateData,
+        updated_at: new Date().toISOString()
+      };
+      let savedRow, error;
+      if (editingId) {
+        const result = await supabase.from("ss_menu_templates").update(payload)
+          .eq("id", editingId).eq("user_id", activeUserId)
+          .select("*").single();
+        savedRow = result.data; error = result.error;
+      } else {
+        const result = await supabase.from("ss_menu_templates").insert(payload)
+          .select("*").single();
+        savedRow = result.data; error = result.error;
+      }
+      if (error) throw error;
+      if (!savedRow?.id) throw new Error("Supabase did not return the saved template record.");
+      setTemplates(current => [savedRow, ...current.filter(row => row.id !== savedRow.id)]);
+      setMessage("Saved successfully to Template Gallery.");
+      setForm(null); setEditingId(null);
+      await load();
+    } catch (error) {
+      console.error("Template save failed:", error);
+      setMessage("Save failed: " + (error?.message || "Unknown Supabase error"));
+    } finally {
+      setSaving(false);
+    }
   }
   async function deleteTemplate(row) {
     if (!window.confirm("Delete this saved design?")) return;
