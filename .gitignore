@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.log
+
+# Tooling and editor files
+.DS_Store
+.vscode/
+.idea/
+.vercel/
+
+# Android local machine settings and signing credentials
+android/local.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Temporary files
+*.tmp
+*.bak
