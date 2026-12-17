@@ -12,3 +12,18 @@
 .ss-poster-footer{color:#8c6b20}
 .ss-poster-contact{color:#51401d}
 .ss-poster-terms{color:#82775f}
+
+/* Clean, integrated logo treatment on the same ivory poster stock. */
+.ss-poster-brand{width:100%;max-width:100%;padding:0;margin:0 auto 12px;gap:10px;align-items:center}
+.ss-poster-brand img.ss-poster-logo-clean{display:block;width:76px;height:76px;max-width:76px;object-fit:contain;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;mix-blend-mode:multiply}
+.ss-poster-brand>div{background:transparent}
+.ss-poster-frame{background:#fffdf7}
+.ss-package-poster{background:#fffdf7}
+.ss-saved-menu-picker{padding:12px;border:1px solid #e4d7b2;border-radius:10px;background:#fffdf7;margin:10px 0 16px}
+.ss-saved-menu-picker label{display:block;font-weight:700;margin-bottom:7px}
+.ss-saved-menu-controls,.ss-custom-service-add{display:flex;gap:8px;align-items:center}
+.ss-saved-menu-controls select,.ss-custom-service-add input{flex:1;min-width:0}
+.ss-saved-menu-picker small,.ss-custom-service-help{display:block;color:#786b50;font-size:12px;margin-top:7px}
+.ss-custom-service-help{margin:-4px 0 10px}
+.ss-custom-service-add{margin:10px 0 16px}
+@media(max-width:560px){.ss-saved-menu-controls,.ss-custom-service-add{align-items:stretch;flex-direction:column}.ss-saved-menu-controls button,.ss-custom-service-add button{width:100%}}
