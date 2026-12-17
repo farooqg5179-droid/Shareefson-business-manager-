@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import { confirmAIAutomation, previewAIAutomation } from "./aiAutomationService";
 import "./aiAutomation.css";
 
@@ -61,6 +63,49 @@ function speakText(text) {
   } catch {
     return false;
   }
+}
+
+function AIQuotationPoster({ data }) {
+  const [exporting, setExporting] = useState(false);
+  const template = data?.template_data;
+  if (!template || data?.type !== "simple_quotation_draft") return null;
+  const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK");
+  async function exportPoster() {
+    const node = document.getElementById("ss-ai-quotation-poster");
+    if (!node) return;
+    setExporting(true);
+    try {
+      const canvas = await html2canvas(node, { scale: 3, backgroundColor: "#fbf8ef", useCORS: true });
+      const pdf = new jsPDF("p", "mm", "a4");
+      const width = 190, height = canvas.height * width / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 10, 10, width, height);
+      pdf.save("shareef-sons-quotation.pdf");
+    } finally { setExporting(false); }
+  }
+  return <section className="ss-ai-quotation-wrap">
+    <div className="ss-ai-quotation-toolbar"><div><b>Quotation Design</b><small>Template: {data.template_name || template.name}</small></div><button type="button" onClick={exportPoster} disabled={exporting}>{exporting ? "Preparing PDF..." : "Download Quotation PDF"}</button></div>
+    <article id="ss-ai-quotation-poster" className="ss-ai-quotation-poster">
+      <div className="ss-ai-quotation-frame">
+        <div className="ss-ai-quotation-brand">{template.logo_url ? <img src={template.logo_url} alt="Shareef Sons logo"/> : <div className="ss-ai-quotation-monogram">SS</div>}<div><b>{template.business_name || "SHAREEF SONS"}</b><small>EVENTS ORGANIZER</small></div></div>
+        <div className="ss-ai-quotation-rule"/>
+        <span className="ss-ai-quotation-ribbon">{template.badge || "CUSTOMER QUOTATION"}</span>
+        <h2>{template.headline || "MENU QUOTATION"}</h2>
+        <p className="ss-ai-quotation-sub">{template.subheadline || "Prepared by Shareef Sons Events Organizer"}</p>
+        {data.guests ? <p className="ss-ai-quotation-guests">{Number(data.guests).toLocaleString("en-PK")} GUESTS</p> : null}
+        <div className="ss-ai-quotation-menu">{(template.menu_sections || []).map((section,index) => <section key={section.id || index}><h3>{section.title || "MENU"}</h3>{(section.items || []).map((item,i) => <div className="ss-ai-quotation-item" key={item.id || i}><b>{item.name}</b>{item.detail && <small>{item.detail}</small>}</div>)}</section>)}</div>
+        {template.inclusions?.length > 0 && <div className="ss-ai-quotation-inclusions"><h3>PACKAGE INCLUDES</h3><div>{template.inclusions.map((item,i)=><span key={i}>✦ {item}</span>)}</div></div>}
+        {(data.per_head_price || data.package_total || data.known_items_total) ? <div className="ss-ai-quotation-total">
+          {data.per_head_price ? <div><span>Per Head</span><b>{money(data.per_head_price)}</b></div> : null}
+          {data.package_total ? <div><span>Estimated Total</span><b>{money(data.package_total)}</b></div> : null}
+          {!data.package_total && data.known_items_total ? <div><span>Known Items Total</span><b>{money(data.known_items_total)}</b></div> : null}
+        </div> : null}
+        {data.missing_rates?.length > 0 && <p className="ss-ai-quotation-note">Rate confirmation required: {data.missing_rates.join(", ")}</p>}
+        {template.footer && <p className="ss-ai-quotation-footer">{template.footer}</p>}
+        <div className="ss-ai-quotation-contact">{template.phone || "0311-7400125"}　|　{template.whatsapp_number || "0306-7095007"}</div>
+        {template.terms && <small className="ss-ai-quotation-terms">{template.terms}</small>}
+      </div>
+    </article>
+  </section>;
 }
 
 export default function AICommandCenter() {
@@ -324,6 +369,8 @@ export default function AICommandCenter() {
           )}
 
           {result.message && <div className="ai-result-message">{result.message}</div>}
+
+          {result.data?.type === "simple_quotation_draft" && <AIQuotationPoster data={result.data} />}
 
           {rows && rows.length > 0 && (
             <div className="ai-readable-results">
