@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
+import { supabase } from "../../lib/supabase";
 
 const META_APP_ID = "1381022357216151";
 const WHATSAPP_CONFIG_ID = "1526035649413444";
-const GRAPH_API_VERSION = "v23.0";
+const GRAPH_API_VERSION = "v27.0";
 
 export default function WhatsAppIntegration({ session }) {
   const [sdkReady, setSdkReady] = useState(false);
@@ -10,7 +11,43 @@ export default function WhatsAppIntegration({ session }) {
   const [status, setStatus] = useState("");
   const [sessionInfo, setSessionInfo] = useState(null);
   const [signupMode, setSignupMode] = useState("coexistence");
-  const lastCodeRef = useRef("");
+  const codeRef = useRef("");
+  const signupDataRef = useRef(null);
+  const modeRef = useRef("coexistence");
+  const exchangeStartedRef = useRef(false);
+
+  async function completeConnection() {
+    const code = codeRef.current;
+    const data = signupDataRef.current;
+    if (!code || !data?.waba_id || !data?.phone_number_id || exchangeStartedRef.current) return;
+    exchangeStartedRef.current = true;
+    setBusy(true);
+    setStatus("Meta authorization secure server par verify aur save ho rahi hai...");
+    try {
+      if (!supabase) throw new Error("Supabase client unavailable");
+      const { data: result, error } = await supabase.functions.invoke("whatsapp-connect", {
+        body: {
+          code,
+          waba_id: String(data.waba_id),
+          phone_number_id: String(data.phone_number_id),
+          connection_mode: modeRef.current,
+        },
+      });
+      if (error) throw error;
+      if (!result?.connected) throw new Error(result?.error || "Connection failed");
+      setStatus(result.webhook_subscribed
+        ? "WhatsApp account connect ho gaya aur webhook subscription bhi complete hai."
+        : "Account secure save ho gaya, lekin webhook subscription pending hai. Meta permissions check karni hongi.");
+      codeRef.current = "";
+      signupDataRef.current = null;
+    } catch (error) {
+      console.error("WhatsApp secure connection failed", error);
+      setStatus("Connection complete nahi hui. Meta signup dobara karein. Agar issue rahe to Supabase function logs check karenge.");
+    } finally {
+      setBusy(false);
+      exchangeStartedRef.current = false;
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -22,12 +59,14 @@ export default function WhatsAppIntegration({ session }) {
       }
       if (!payload || payload.type !== "WA_EMBEDDED_SIGNUP") return;
       setSessionInfo(payload);
-      if (payload.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING" || payload.event === "FINISH") {
-        setStatus("Meta onboarding complete. Secure server-side token exchange is the next required step.");
+      if (payload.event === "FINISH" || payload.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING") {
+        signupDataRef.current = payload.data || payload;
+        setStatus("Meta onboarding complete. Secure token exchange start ho raha hai...");
+        void completeConnection();
       } else if (payload.event === "CANCEL") {
-        setStatus("WhatsApp setup was cancelled. No account was connected.");
+        setStatus("WhatsApp setup cancel ho gaya. Koi account connect nahi hua.");
       } else if (payload.event === "ERROR") {
-        setStatus("Meta reported an onboarding error. Please check the Meta setup and try again.");
+        setStatus("Meta ne onboarding error diya. Meta setup check karke dobara try karein.");
       }
     };
     window.addEventListener("message", onMessage);
@@ -40,15 +79,14 @@ export default function WhatsAppIntegration({ session }) {
         window.FB.init({ appId: META_APP_ID, autoLogAppEvents: true, xfbml: false, version: GRAPH_API_VERSION });
         if (active) setSdkReady(true);
       };
-      const existing = document.getElementById("facebook-jssdk");
-      if (!existing) {
+      if (!document.getElementById("facebook-jssdk")) {
         const script = document.createElement("script");
         script.id = "facebook-jssdk";
         script.async = true;
         script.defer = true;
         script.crossOrigin = "anonymous";
         script.src = "https://connect.facebook.net/en_US/sdk.js";
-        script.onerror = () => active && setStatus("Meta login SDK load nahi ho saka. Internet connection check karke refresh karein.");
+        script.onerror = () => active && setStatus("Meta SDK load nahi hua. Internet check karke refresh karein.");
         document.body.appendChild(script);
       }
     }
@@ -64,25 +102,25 @@ export default function WhatsAppIntegration({ session }) {
       return;
     }
     if (!window.FB || !sdkReady) {
-      setStatus("Meta login abhi load ho raha hai. Thori dair baad dobara try karein.");
+      setStatus("Meta login load ho raha hai. Thori dair baad try karein.");
       return;
     }
     setBusy(true);
     setStatus("");
     setSessionInfo(null);
-    lastCodeRef.current = "";
+    codeRef.current = "";
+    signupDataRef.current = null;
+    exchangeStartedRef.current = false;
+    modeRef.current = signupMode;
     window.FB.login((response) => {
       setBusy(false);
       const code = response?.authResponse?.code;
       if (code) {
-        // Authorization code is deliberately kept in memory only. It must be exchanged
-        // by an authenticated server function and must never be stored in browser storage.
-        lastCodeRef.current = code;
-        setStatus("Meta ne authorization code diya hai. Account ko active karne se pehle secure server-side token exchange configure karna zaroori hai.");
-      } else if (response?.status === "not_authorized") {
-        setStatus("Aapne Meta authorization complete nahi ki.");
+        codeRef.current = code;
+        setStatus("Authorization code receive ho gaya. Signup details ka intezar hai...");
+        void completeConnection();
       } else {
-        setStatus("Signup window band ho gayi ya authorization complete nahi hua.");
+        setStatus("Meta authorization complete nahi hui ya signup window band ho gayi.");
       }
     }, {
       config_id: WHATSAPP_CONFIG_ID,
@@ -90,7 +128,7 @@ export default function WhatsAppIntegration({ session }) {
       override_default_response_type: true,
       extras: signupMode === "coexistence"
         ? { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" }
-        : { setup: {} }
+        : { setup: {} },
     });
   }
 
@@ -113,7 +151,7 @@ export default function WhatsAppIntegration({ session }) {
         <option value="cloud">Cloud API only (new/migrated number)</option>
       </select>
       <button type="button" className="gold-button wide" onClick={launchSignup} disabled={!sdkReady || busy}>
-        {busy ? "Opening Meta..." : "Connect WhatsApp Account"}
+        {busy ? "Connecting..." : "Connect WhatsApp Account"}
       </button>
       {status && <p className="form-message" role="status">{status}</p>}
       {sessionInfo?.data && (
@@ -124,7 +162,7 @@ export default function WhatsAppIntegration({ session }) {
           <small>WhatsApp Business Account ID: {sessionInfo.data.waba_id || "Not returned yet"}</small>
         </div>
       )}
-      <p className="field-hint">Security: Meta access tokens browser mein save nahi kiye jate. Secure backend exchange, encrypted token storage, webhook account mapping aur Meta App Review/Tech Provider requirements complete hone ke baad hi messaging active hogi. Abhi WhatsApp Business App se number delete na karein.</p>
+      <p className="field-hint">Access token browser mein save nahi hota. Abhi WhatsApp Business App se apna number disconnect ya delete na karein.</p>
     </section>
   );
 }
