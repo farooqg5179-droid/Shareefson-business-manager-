@@ -561,3 +561,20 @@ body,.app{background:var(--page)}
 
 
 .settings-signout-card{margin:0 0 16px;padding:18px;border:1px solid #e5b7b1;border-radius:16px;background:#fffafa}.settings-signout-card h2{margin:0 0 6px}.settings-signout-card p{margin:0 0 14px;color:#666;font-size:13px;line-height:1.5}.settings-signout-button{min-height:44px;padding:11px 18px;font-weight:800}
+
+
+/* WhatsApp Embedded Signup */
+.whatsapp-integration-card { border: 1px solid #e6dfcf; }
+.whatsapp-integration-card .section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.whatsapp-integration-card .section-heading p { margin:6px 0 0; color:#6b7280; line-height:1.5; }
+.whatsapp-integration-card .status-pill { display:inline-flex; align-items:center; border-radius:999px; padding:6px 10px; background:#f4f1e8; color:#735d25; font-size:12px; font-weight:700; }
+.whatsapp-config-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.whatsapp-config-summary > div { min-width:0; padding:12px; border:1px solid #ece7dc; border-radius:12px; background:#fff; }
+.whatsapp-config-summary small,.whatsapp-config-summary strong { display:block; overflow-wrap:anywhere; }
+.whatsapp-config-summary small { color:#777; margin-bottom:5px; font-size:11px; }
+.whatsapp-config-summary strong { color:#292929; font-size:13px; }
+.whatsapp-mode-label { display:block; margin:12px 0 7px; font-weight:600; }
+.whatsapp-integration-card select { width:100%; min-height:44px; border:1px solid #dedede; border-radius:10px; padding:10px; background:#fff; margin-bottom:12px; }
+.whatsapp-session-info { display:grid; gap:5px; margin-top:12px; padding:12px; border-radius:10px; background:#f7f6f2; overflow-wrap:anywhere; }
+.whatsapp-session-info small { color:#555; }
+@media(max-width:520px) { .whatsapp-config-summary { grid-template-columns:1fr; } }
