@@ -102,6 +102,7 @@ CRITICAL SIMPLE QUOTATION RULES:
 - If the user asks for a quotation, menu quote, food quote, package quote, per-head offer, or asks "X people ke liye [food items] ki quotation bnao", ALWAYS choose "prepare_quotation", NOT "create_quotation".
 - A simple quotation is only a draft/estimate. It does NOT create a customer, booking, invoice or saved quotation record. Never ask for customer name, phone, date, venue, event type or other CRM details for a simple quote.
 - Extract only details the user actually gave, such as guest count, menu/service items, per-head price, quantities and any known rates. Put these in parameters. Use sensible default quantity 1 for menu items when omitted.
+- You can access context.menuTemplates, a list of this user's saved poster/menu templates (each has id, name, template_data). For every prepare_quotation, select the best matching saved template and include its exact id as parameters.template_id. Prefer the user's default/most recently saved design if no preference is stated. If no saved template exists, set template_id to null.
 - Look up known item rates in context.menuPricing when available. Never invent prices. If a requested item has no saved rate and user did not provide one, still prepare the quotation with that item's rate marked null/unknown and clearly say price needs confirmation. Do not ask a multi-part questionnaire.
 - If the user gives guest count and items but no prices, create a usable itemized draft and state that rates are not saved yet. If the user supplies a per-head price, calculate guest_count × per_head_price and include the package total.
 - Only ask one short clarification if the core request itself cannot be understood.
@@ -131,6 +132,7 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
     payments: compact(context?.payments, ["id", "customer_id", "booking_id", "payment_type", "amount", "payment_date", "notes"], 10),
     expenses: compact(context?.expenses, ["id", "category", "amount", "expense_date", "notes"], 10),
     menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
+    menuTemplates: (context?.menuTemplates || []).slice(0, 20).map((row: any) => ({ id: row.id, name: row.name, template_data: row.template_data })),
   };
 
   const send = async (userContext: any) => {
@@ -180,12 +182,13 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
       payments: [],
       expenses: [],
       menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
+      menuTemplates: (context?.menuTemplates || []).slice(0, 20).map((row: any) => ({ id: row.id, name: row.name, template_data: row.template_data })),
     });
   }
 }
 
 async function loadContext(db: any, userId: string) {
-  const [customers, bookings, invoices, quotations, payments, expenses, menuPricing] =
+  const [customers, bookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates] =
     await Promise.all([
       db.from("ss_customers")
         .select("id,name,phone,whatsapp_number,address,notes")
@@ -228,6 +231,12 @@ async function loadContext(db: any, userId: string) {
         .eq("user_id", userId)
         .eq("is_active", true)
         .limit(300),
+
+      db.from("ss_menu_templates")
+        .select("id,name,template_data,updated_at")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(30),
     ]);
 
   return {
@@ -238,6 +247,7 @@ async function loadContext(db: any, userId: string) {
     payments: payments.data || [],
     expenses: expenses.data || [],
     menuPricing: menuPricing.data || [],
+    menuTemplates: menuTemplates.data || [],
   };
 }
 
@@ -270,6 +280,10 @@ function findBooking(ctx: any, p: any) {
       );
     })
     .slice(0, 10);
+}
+
+function moneyLabel(rate: number, unit: string) {
+  return "Rs. " + Number(rate).toLocaleString("en-PK") + (unit && unit !== "item" ? " / " + unit : "");
 }
 
 function total(rows: any[], field: string) {
@@ -343,10 +357,27 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
       const knownItemsTotal = items.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
       const packageTotal = perHead > 0 && guests > 0 ? perHead * guests : null;
       const missingRates = items.filter((item: any) => item.rate === null).map((item: any) => item.description);
+      const chosenTemplate = (ctx.menuTemplates || []).find((row: any) => String(row.id) === str(p.template_id))
+        || (ctx.menuTemplates || [])[0] || null;
+      const baseTemplate = chosenTemplate?.template_data || {};
+      const quotationTemplate = {
+        ...baseTemplate,
+        name: baseTemplate.name || chosenTemplate?.name || "Menu Quotation",
+        headline: p.headline || baseTemplate.headline || "MENU QUOTATION",
+        subheadline: p.subheadline || baseTemplate.subheadline || "Prepared by Shareef Sons Events Organizer",
+        menu_sections: items.length ? [{ title: "MENU", items: items.map((item: any) => ({ name: item.description, detail: item.rate === null ? "Rate on request" : moneyLabel(item.rate, item.unit) })) }] : (baseTemplate.menu_sections || []),
+        per_head_price: perHead || baseTemplate.per_head_price || "",
+        minimum_guests: guests || baseTemplate.minimum_guests || "",
+        package_price: packageTotal || baseTemplate.package_price || "",
+        show_rates: true,
+      };
       return {
         executed: true,
         data: {
           type: "simple_quotation_draft",
+          template_id: chosenTemplate?.id || null,
+          template_name: chosenTemplate?.name || "Default Shareef Sons quotation design",
+          template_data: quotationTemplate,
           guests: guests || null,
           event_type: str(p.event_type) || null,
           package_name: str(p.package_name || p.title) || "Menu Quotation",
