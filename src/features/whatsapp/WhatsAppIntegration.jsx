@@ -44,7 +44,7 @@ export default function WhatsAppIntegration({ session }) {
           code,
           waba_id: data.waba_id,
           phone_number_id: data.phone_number_id,
-          connection_mode: data.is_on_biz_app === true ? "coexistence" : modeRef.current,
+          connection_mode: data.is_on_biz_app === true ? "coexistence" : "cloud",
         },
       });
       if (error) throw error;
