@@ -130,6 +130,7 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
     quotations: compact(context?.quotations, ["id", "customer_id", "quotation_number", "event_type", "event_date", "guests", "total", "status"], 8),
     payments: compact(context?.payments, ["id", "customer_id", "booking_id", "payment_type", "amount", "payment_date", "notes"], 10),
     expenses: compact(context?.expenses, ["id", "category", "amount", "expense_date", "notes"], 10),
+    menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
   };
 
   const send = async (userContext: any) => {
@@ -178,6 +179,7 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
       quotations: [],
       payments: [],
       expenses: [],
+      menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
     });
   }
 }
