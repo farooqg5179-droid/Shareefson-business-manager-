@@ -152,9 +152,14 @@ export default function WhatsAppIntegration({ session }) {
         setStatus("Authorization code receive ho gaya. Signup details ka intezar hai...");
         void completeConnection();
       } else {
-        setStatus("Meta authorization complete nahi hui ya signup window band ho gayi.");
+        const status = response?.status || "unknown";
+        const errorCode = response?.error?.code ? " | Code: " + response.error.code : "";
+        const errorMessage = response?.error?.message ? " | " + response.error.message : "";
+        console.warn("Meta FB.login response", { status, errorCode: response?.error?.code || null, errorMessage: response?.error?.message || null });
+        setStatus("Meta login response: " + status + errorCode + errorMessage + ". Chrome browser mein dobara try karein.");
       }
     }, {
+      auth_type: "rerequest",
       config_id: WHATSAPP_CONFIG_ID,
       response_type: "code",
       override_default_response_type: true,
