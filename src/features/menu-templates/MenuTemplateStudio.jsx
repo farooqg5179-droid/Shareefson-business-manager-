@@ -135,7 +135,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
             <div className="ss-poster-rule"/>
             <div className="ss-poster-ribbon">{form.badge || "SPECIAL OFFER"}</div>
             <h1>{form.headline || form.name}</h1><p className="ss-poster-subtitle">{form.subheadline}</p>
-            {(form.per_head_price || form.package_price) && <div className="ss-poster-price">{form.per_head_price ? <><strong>{money(form.per_head_price)}</strong><span>PER HEAD</span></> : <><strong>{money(form.package_price)}</strong><span>COMPLETE PACKAGE</span>}</div>}
+            {(form.per_head_price || form.package_price) && <div className="ss-poster-price">{form.per_head_price ? <><strong>{money(form.per_head_price)}</strong><span>PER HEAD</span></> : <><strong>{money(form.package_price)}</strong><span>COMPLETE PACKAGE</span></>}</div>}
             {form.minimum_guests && <div className="ss-poster-minimum">MINIMUM {Number(form.minimum_guests).toLocaleString("en-PK")} GUESTS</div>}
             <div className="ss-poster-menu">{form.menu_sections.filter(s => s.items.some(i => i.name.trim())).map(section => <section key={section.id}><h3>{section.title}</h3><div className="ss-poster-menu-items">{section.items.filter(i => i.name.trim()).map(item => <div key={item.id}><b>{item.name}</b>{item.detail && <small>{item.detail}</small>}</div>)}</div></section>)}</div>
             {form.inclusions.length > 0 && <div className="ss-poster-inclusions"><h3>PACKAGE INCLUDES</h3><div>{form.inclusions.map(item => <span key={item}>✦ {item}</span>)}</div></div>}
