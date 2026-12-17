@@ -51,13 +51,20 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   const [gallerySaving, setGallerySaving] = useState(false);
 
   async function load() {
+    const userId = session?.user?.id;
+    if (!userId) {
+      setCustomers([]);
+      setQuotations([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    const [{ data: customerRows }, { data: quotationRows, error }] = await Promise.all([
-      supabase.from("ss_customers").select("id,name,phone,whatsapp_number,address").order("name"),
-      supabase.from("ss_quotations").select("*").order("created_at", { ascending: false }),
+    const [{ data: customerRows, error: customerError }, { data: quotationRows, error }] = await Promise.all([
+      supabase.from("ss_customers").select("id,name,phone,whatsapp_number,address").eq("user_id", userId).order("name"),
+      supabase.from("ss_quotations").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     ]);
     if (!error) setQuotations(quotationRows || []);
-    setCustomers(customerRows || []);
+    if (!customerError) setCustomers(customerRows || []);
     setLoading(false);
   }
 
@@ -72,7 +79,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       document.removeEventListener("mousedown", close);
       document.removeEventListener("touchstart", close);
     };
-  }, []);
+  }, [session?.user?.id]);
 
   const customerMap = useMemo(
     () => Object.fromEntries(customers.map(c => [c.id, c])),
@@ -127,6 +134,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   }
 
   async function save() {
+    if (!session?.user?.id) return alert("Please sign in again before saving.");
     if (!form?.customer_name?.trim()) return alert("Please enter or select a customer.");
     if (!form.items.some(i => i.description.trim())) return alert("Add at least one service or item.");
 
@@ -187,7 +195,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     };
 
     const { error } = selected
-      ? await supabase.from("ss_quotations").update(payload).eq("id", selected.id)
+      ? await supabase.from("ss_quotations").update(payload).eq("id", selected.id).eq("user_id", session.user.id)
       : await supabase.from("ss_quotations").insert(payload);
 
     setSaving(false);
@@ -199,7 +207,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
 
   async function remove(q) {
     if (!window.confirm(`Delete ${q.quotation_number}?`)) return;
-    const { error } = await supabase.from("ss_quotations").delete().eq("id", q.id);
+    const { error } = await supabase.from("ss_quotations").delete().eq("id", q.id).eq("user_id", session?.user?.id);
     if (error) return alert(error.message);
     if (selected?.id === q.id) { setSelected(null); setForm(null); }
     load();

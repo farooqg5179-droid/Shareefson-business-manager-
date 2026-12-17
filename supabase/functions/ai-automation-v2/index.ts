@@ -260,6 +260,32 @@ function total(rows: any[], field: string) {
   return rows.reduce((n, row) => n + Number(row?.[field] || 0), 0);
 }
 
+function pakistanDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function ownedRecord(rows: any[], id: unknown, label: string) {
+  if (!id) return null;
+  const record = rows.find((row: any) => String(row.id) === String(id));
+  if (!record) throw new Error(`${label} was not found for this account.`);
+  return record;
+}
+
+function validMoney(value: unknown, label: string) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new Error(`${label} must be a valid non-negative amount.`);
+  }
+  return amount;
+}
+
 async function execute(db: any, userId: string, plan: any, ctx: any) {
   const p = plan.parameters || {};
 
@@ -290,7 +316,7 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
       };
 
     case "daily_briefing": {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = pakistanDate();
       return {
         executed: true,
         data: {
@@ -354,9 +380,13 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
       );
       if (duplicate) throw new Error("A similar active booking already exists on this date and venue. Review existing bookings before creating another.");
 
+      const linkedCustomer = p.customer_id
+        ? ownedRecord(ctx.customers, p.customer_id, "Customer")
+        : customer || null;
+
       const row = {
         user_id: userId,
-        customer_id: p.customer_id || customer?.id || null,
+        customer_id: linkedCustomer?.id || null,
         customer_name: customerName,
         event_type: eventType,
         event_date: eventDate,
@@ -381,26 +411,44 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
     }
 
     case "create_invoice": {
-      const customer = findCustomer(ctx, p)[0];
-      const booking = findBooking(ctx, p)[0];
-      const amount = Number(p.total_amount || p.total || 0);
-      const paid = Number(p.paid_amount || p.advance_amount || 0);
+      const customer = p.customer_id
+        ? ownedRecord(ctx.customers, p.customer_id, "Customer")
+        : findCustomer(ctx, p)[0] || null;
+      const booking = p.booking_id
+        ? ownedRecord(ctx.bookings, p.booking_id, "Booking")
+        : findBooking(ctx, p)[0] || null;
+      const amount = validMoney(p.total_amount ?? p.total ?? 0, "Invoice total");
+      const paid = validMoney(p.paid_amount ?? p.advance_amount ?? 0, "Paid amount");
+      const subtotal = validMoney(p.subtotal ?? amount, "Invoice subtotal");
+      const discount = validMoney(p.discount ?? 0, "Invoice discount");
+      if (paid > amount) throw new Error("Paid amount cannot exceed invoice total.");
+      if (discount > subtotal) throw new Error("Discount cannot exceed subtotal.");
+      if (Math.abs(amount - (subtotal - discount)) > 0.01) {
+        throw new Error("Invoice total must equal subtotal minus discount.");
+      }
+      const invoiceItems = Array.isArray(p.items)
+        ? p.items.map((item: any) => {
+            const description = str(item?.description);
+            const quantity = Number(item?.quantity || 1);
+            const rate = Number(item?.rate || 0);
+            return description ? `${description} x ${quantity} @ Rs. ${rate}` : "";
+          }).filter(Boolean).join(" | ")
+        : str(p.items);
 
       const row = {
         user_id: userId,
-        customer_id: p.customer_id || customer?.id || null,
+        customer_id: customer?.id || null,
         customer_name: str(p.customer_name) || customer?.name || null,
-        booking_id: p.booking_id || booking?.id || null,
+        booking_id: booking?.id || null,
         invoice_number: str(p.invoice_number) || "AI-" + Date.now(),
-        invoice_date:
-          str(p.invoice_date) || new Date().toISOString().slice(0, 10),
+        invoice_date: str(p.invoice_date) || pakistanDate(),
         event_type: str(p.event_type) || booking?.event_type || "Event",
         event_date: str(p.event_date) || booking?.event_date || null,
         event_time: str(p.event_time) || booking?.event_time || null,
         venue: str(p.venue) || booking?.venue || null,
-        items: Array.isArray(p.items) ? p.items : [],
-        subtotal: Number(p.subtotal || amount),
-        discount: Number(p.discount || 0),
+        items: invoiceItems,
+        subtotal,
+        discount,
         total_amount: amount,
         paid_amount: paid,
         remaining_amount: Math.max(amount - paid, 0),
@@ -419,32 +467,45 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
     }
 
     case "create_quotation": {
-      const customer = findCustomer(ctx, p)[0];
+      const customer = p.customer_id
+        ? ownedRecord(ctx.customers, p.customer_id, "Customer")
+        : findCustomer(ctx, p)[0] || null;
+      const booking = p.booking_id
+        ? ownedRecord(ctx.bookings, p.booking_id, "Booking")
+        : null;
 
-      if (!p.customer_id && !customer?.id) {
+      if (!customer?.id) {
         throw new Error("Saved customer is required for quotation.");
       }
 
-      const amount = Number(p.total || p.total_amount || 0);
+      const amount = validMoney(p.total ?? p.total_amount ?? 0, "Quotation total");
+      const subtotal = validMoney(p.subtotal ?? amount, "Quotation subtotal");
+      const discount = validMoney(p.discount ?? 0, "Quotation discount");
+      const advanceRequired = validMoney(p.advance_required ?? p.advance_amount ?? 0, "Advance required");
+      const guests = Number(p.guests || 0);
+      if (!Number.isFinite(guests) || guests < 0) throw new Error("Guests must be a valid non-negative number.");
+      if (discount > subtotal) throw new Error("Discount cannot exceed subtotal.");
+      if (Math.abs(amount - (subtotal - discount)) > 0.01) {
+        throw new Error("Quotation total must equal subtotal minus discount.");
+      }
+      if (advanceRequired > amount) throw new Error("Advance required cannot exceed quotation total.");
 
       const row: any = {
         user_id: userId,
         quotation_number: str(p.quotation_number) || "AI-Q-" + Date.now(),
-        customer_id: p.customer_id || customer.id,
-        booking_id: p.booking_id || null,
+        customer_id: customer.id,
+        booking_id: booking?.id || null,
         event_type: str(p.event_type) || null,
         event_date: str(p.event_date) || null,
         event_time: str(p.event_time) || null,
         venue: str(p.venue) || null,
-        guests: Number(p.guests || 0),
+        guests,
         valid_until: str(p.valid_until) || null,
         items: Array.isArray(p.items) ? p.items : [],
-        subtotal: Number(p.subtotal || amount),
-        discount: Number(p.discount || 0),
+        subtotal,
+        discount,
         total: amount,
-        advance_required: Number(
-          p.advance_required || p.advance_amount || 0,
-        ),
+        advance_required: advanceRequired,
         status: str(p.status) || "Draft",
         notes: str(p.notes) || null,
         terms: str(p.terms) || null,
@@ -572,22 +633,48 @@ Deno.serve(async (req) => {
         return reply({ error: "This request is already processed." }, 409);
       }
 
-      const ctx = await loadContext(db, authData.user.id);
-      const result = await execute(
-        db,
-        authData.user.id,
-        planClean(log.plan),
-        ctx,
-      );
+      // Atomically claim the pending request so two simultaneous confirmations
+      // cannot execute the same financial write twice.
+      const { data: claimed, error: claimError } = await db
+        .from("ss_ai_automation_logs")
+        .update({ status: "processing" })
+        .eq("id", log.id)
+        .eq("user_id", authData.user.id)
+        .eq("status", "awaiting_confirmation")
+        .select("id")
+        .maybeSingle();
 
-      await db
+      if (claimError) throw new Error("Could not claim AI confirmation: " + claimError.message);
+      if (!claimed) return reply({ error: "This request is already being processed or has been processed." }, 409);
+
+      let result: any;
+      try {
+        const ctx = await loadContext(db, authData.user.id);
+        result = await execute(db, authData.user.id, planClean(log.plan), ctx);
+      } catch (executionError) {
+        await db
+          .from("ss_ai_automation_logs")
+          .update({
+            status: "failed",
+            result: { error: executionError instanceof Error ? executionError.message : "Execution failed." },
+          })
+          .eq("id", log.id)
+          .eq("user_id", authData.user.id)
+          .eq("status", "processing");
+        throw executionError;
+      }
+
+      const { error: saveResultError } = await db
         .from("ss_ai_automation_logs")
         .update({
           status: result.executed ? "executed" : "prepared",
           result: result.data || {},
         })
         .eq("id", log.id)
-        .eq("user_id", authData.user.id);
+        .eq("user_id", authData.user.id)
+        .eq("status", "processing");
+
+      if (saveResultError) throw new Error("Action completed but its AI log could not be updated: " + saveResultError.message);
 
       return reply({
         log_id: log.id,

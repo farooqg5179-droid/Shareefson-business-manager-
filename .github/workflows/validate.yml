@@ -1,0 +1,35 @@
+name: Validate Business Manager
+
+on:
+  push:
+    branches:
+      - "improvements/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check AI Edge Function
+        run: deno check supabase/functions/ai-automation-v2/index.ts
