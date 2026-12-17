@@ -98,6 +98,13 @@ Understand English, Urdu, Roman Urdu and mixed language.
 Return ONLY one valid JSON object.
 Allowed actions: ${ACTIONS.join(", ")}.
 For create_booking include customer_name, event_type, event_date (YYYY-MM-DD), guests, total_amount, advance_amount, venue, event_time, notes.
+CRITICAL SIMPLE QUOTATION RULES:
+- If the user asks for a quotation, menu quote, food quote, package quote, per-head offer, or asks "X people ke liye [food items] ki quotation bnao", ALWAYS choose "prepare_quotation", NOT "create_quotation".
+- A simple quotation is only a draft/estimate. It does NOT create a customer, booking, invoice or saved quotation record. Never ask for customer name, phone, date, venue, event type or other CRM details for a simple quote.
+- Extract only details the user actually gave, such as guest count, menu/service items, per-head price, quantities and any known rates. Put these in parameters. Use sensible default quantity 1 for menu items when omitted.
+- Look up known item rates in context.menuPricing when available. Never invent prices. If a requested item has no saved rate and user did not provide one, still prepare the quotation with that item's rate marked null/unknown and clearly say price needs confirmation. Do not ask a multi-part questionnaire.
+- If the user gives guest count and items but no prices, create a usable itemized draft and state that rates are not saved yet. If the user supplies a per-head price, calculate guest_count × per_head_price and include the package total.
+- Only ask one short clarification if the core request itself cannot be understood.
 Never invent missing dates, prices, phone numbers, or customer details. For create_booking, required fields are customer_name, event_type, event_date (YYYY-MM-DD), guests, and total_amount when the user supplied a price. venue, event_time, advance_amount, and notes are OPTIONAL: do not block a booking because these are missing; set omitted optional values to empty/null/0 as appropriate and list them as optional follow-up details. Only choose action "unknown" if a required field is genuinely missing.
 Search, prepare, briefing and analysis are read-only.
 Create, follow-up, notification and WhatsApp actions require admin confirmation.
@@ -123,6 +130,7 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
     quotations: compact(context?.quotations, ["id", "customer_id", "quotation_number", "event_type", "event_date", "guests", "total", "status"], 8),
     payments: compact(context?.payments, ["id", "customer_id", "booking_id", "payment_type", "amount", "payment_date", "notes"], 10),
     expenses: compact(context?.expenses, ["id", "category", "amount", "expense_date", "notes"], 10),
+    menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
   };
 
   const send = async (userContext: any) => {
@@ -171,12 +179,13 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
       quotations: [],
       payments: [],
       expenses: [],
+      menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
     });
   }
 }
 
 async function loadContext(db: any, userId: string) {
-  const [customers, bookings, invoices, quotations, payments, expenses] =
+  const [customers, bookings, invoices, quotations, payments, expenses, menuPricing] =
     await Promise.all([
       db.from("ss_customers")
         .select("id,name,phone,whatsapp_number,address,notes")
@@ -213,6 +222,12 @@ async function loadContext(db: any, userId: string) {
         .eq("user_id", userId)
         .order("expense_date", { ascending: false })
         .limit(200),
+
+      db.from("ss_menu_pricing")
+        .select("item_name,category,price_per_unit,price_unit")
+        .eq("user_id", userId)
+        .eq("is_active", true)
+        .limit(300),
     ]);
 
   return {
@@ -222,6 +237,7 @@ async function loadContext(db: any, userId: string) {
     quotations: quotations.data || [],
     payments: payments.data || [],
     expenses: expenses.data || [],
+    menuPricing: menuPricing.data || [],
   };
 }
 
@@ -306,14 +322,47 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
         },
       };
 
-    case "prepare_quotation":
+    case "prepare_quotation": {
+      const guests = Number(p.guests || p.guest_count || 0);
+      const menuPricing = Array.isArray(ctx.menuPricing) ? ctx.menuPricing : [];
+      const requestedItems = Array.isArray(p.items) ? p.items : [];
+      const items = requestedItems.map((item: any) => {
+        const description = str(item?.description || item?.name || item);
+        const saved = menuPricing.find((row: any) =>
+          str(row.item_name).toLowerCase() === description.toLowerCase()
+        );
+        const suppliedRate = item && typeof item === "object" ? item.rate : null;
+        const rate = suppliedRate !== null && suppliedRate !== undefined && suppliedRate !== ""
+          ? Number(suppliedRate)
+          : saved ? Number(saved.price_per_unit || 0) : null;
+        const quantity = Number(item?.quantity || 1);
+        return { description, quantity, rate, unit: item?.unit || saved?.price_unit || "item",
+          amount: rate === null ? null : quantity * rate };
+      }).filter((item: any) => item.description);
+      const perHead = Number(p.per_head_price || p.price_per_head || 0);
+      const knownItemsTotal = items.reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
+      const packageTotal = perHead > 0 && guests > 0 ? perHead * guests : null;
+      const missingRates = items.filter((item: any) => item.rate === null).map((item: any) => item.description);
       return {
         executed: true,
         data: {
-          customer: findCustomer(ctx, p)[0] || null,
+          type: "simple_quotation_draft",
+          guests: guests || null,
+          event_type: str(p.event_type) || null,
+          package_name: str(p.package_name || p.title) || "Menu Quotation",
+          items,
+          per_head_price: perHead || null,
+          package_total: packageTotal,
+          known_items_total: knownItemsTotal,
+          missing_rates: missingRates,
+          pricing_note: missingRates.length
+            ? "Rates are not available for: " + missingRates.join(", ") + ". Confirm only these rates."
+            : "",
+          notes: str(p.notes) || "",
           draft: p,
         },
       };
+    }
 
     case "daily_briefing": {
       const today = pakistanDate();
