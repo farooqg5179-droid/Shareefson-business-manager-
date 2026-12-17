@@ -68,7 +68,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
     if (!form.name.trim()) return setMessage("Template name is required.");
     if (!form.menu_sections.some(s => s.items.some(i => i.name.trim()))) return setMessage("Add at least one menu item.");
     setSaving(true); setMessage("");
-    const payload = { user_id: userId, name: form.name.trim(), template_data: { ...form, menu_sections: form.menu_sections.map(s => ({ ...s, items: s.items.filter(i => i.name.trim()) })) }, updated_at: new Date().toISOString() };
+    const payload = { user_id: userId, name: form.name.trim(), template_data: { ...form, logo_url: businessProfile.logo_url || form.logo_url || "", business_name: businessProfile.business_name || "SHAREEF SONS", phone: businessProfile.phone || "0311-7400125", whatsapp_number: businessProfile.whatsapp_number || "0306-7095007", menu_sections: form.menu_sections.map(s => ({ ...s, items: s.items.filter(i => i.name.trim()) })) }, updated_at: new Date().toISOString() };
     const query = editingId ? supabase.from("ss_menu_templates").update(payload).eq("id", editingId).eq("user_id", userId) : supabase.from("ss_menu_templates").insert(payload);
     const { error } = await query;
     setSaving(false);
@@ -86,7 +86,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
     if (!node) return;
     setExporting(true);
     try {
-      const canvas = await html2canvas(node, { scale: 3, backgroundColor: "#111111", useCORS: true });
+      const canvas = await html2canvas(node, { scale: 3, backgroundColor: "#fbf8ef", useCORS: true });
       const pdf = new jsPDF("p", "mm", "a4");
       const width = 190, height = canvas.height * width / canvas.width;
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", 10, 10, width, height);

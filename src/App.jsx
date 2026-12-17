@@ -2374,7 +2374,7 @@ function App() {
       case "booking-form": return renderBookingForm();
       case "booking-detail": return renderBookingDetail();
       case "invoices": return renderInvoices();
-      case "ai-automation": return <AICommandCenter />;
+      case "ai-automation": return <AICommandCenter session={session} />;
       case "menu-pricing": return <MenuPricingManager />;
       case "menu-templates": return <MenuTemplateStudio businessProfile={{ business_name: businessName, phone, whatsapp_number: whatsapp, address, logo_url: logoPreview }} session={session} />;
       case "quotations": return <QuotationManager businessProfile={{ business_name: businessName, phone, whatsapp_number: whatsapp, address, logo_url: logoPreview, signature_url: signaturePreview }} onConvertToBooking={openBookingFromQuotation} onConvertToInvoice={openInvoiceFromQuotation} session={session} />;
