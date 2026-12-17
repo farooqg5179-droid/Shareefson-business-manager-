@@ -27,3 +27,13 @@
 .ss-custom-service-help{margin:-4px 0 10px}
 .ss-custom-service-add{margin:10px 0 16px}
 @media(max-width:560px){.ss-saved-menu-controls,.ss-custom-service-add{align-items:stretch;flex-direction:column}.ss-saved-menu-controls button,.ss-custom-service-add button{width:100%}}
+
+/* Always-visible save controls and a clear Template Gallery entry point. */
+.ss-form-top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ss-form-top-actions .gold-button{min-height:42px;padding:10px 16px}
+.ss-gallery-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 14px;padding-bottom:12px;border-bottom:1px solid #eadfbe}
+.ss-gallery-heading h3{margin:0;color:#4b412b}
+.ss-gallery-heading p{margin:5px 0 0;color:#81765f;font-size:13px}
+.ss-template-gallery .gold-button{background:#b99a48;color:#fff;border:0;border-radius:9px;padding:11px 15px;font-weight:750}
+.ss-template-studio .ss-studio-actions{position:sticky;bottom:8px;z-index:5;background:#fffdf7;border:1px solid #e4d7b2;border-radius:12px;padding:10px;box-shadow:0 4px 18px #5b4a1d20}
+@media(max-width:560px){.ss-gallery-heading{align-items:flex-start;flex-direction:column}.ss-form-top-actions{width:100%}.ss-form-top-actions button{flex:1}.ss-studio-studio .ss-studio-actions{bottom:4px}}
