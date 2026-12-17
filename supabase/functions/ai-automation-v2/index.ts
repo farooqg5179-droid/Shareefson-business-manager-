@@ -423,6 +423,17 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
       const discount = validMoney(p.discount ?? 0, "Invoice discount");
       if (paid > amount) throw new Error("Paid amount cannot exceed invoice total.");
       if (discount > subtotal) throw new Error("Discount cannot exceed subtotal.");
+      if (Math.abs(amount - (subtotal - discount)) > 0.01) {
+        throw new Error("Invoice total must equal subtotal minus discount.");
+      }
+      const invoiceItems = Array.isArray(p.items)
+        ? p.items.map((item: any) => {
+            const description = str(item?.description);
+            const quantity = Number(item?.quantity || 1);
+            const rate = Number(item?.rate || 0);
+            return description ? `${description} x ${quantity} @ Rs. ${rate}` : "";
+          }).filter(Boolean).join("\\n")
+        : str(p.items);
 
       const row = {
         user_id: userId,
@@ -435,7 +446,7 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
         event_date: str(p.event_date) || booking?.event_date || null,
         event_time: str(p.event_time) || booking?.event_time || null,
         venue: str(p.venue) || booking?.venue || null,
-        items: Array.isArray(p.items) ? p.items : [],
+        items: invoiceItems,
         subtotal,
         discount,
         total_amount: amount,
@@ -474,6 +485,9 @@ async function execute(db: any, userId: string, plan: any, ctx: any) {
       const guests = Number(p.guests || 0);
       if (!Number.isFinite(guests) || guests < 0) throw new Error("Guests must be a valid non-negative number.");
       if (discount > subtotal) throw new Error("Discount cannot exceed subtotal.");
+      if (Math.abs(amount - (subtotal - discount)) > 0.01) {
+        throw new Error("Quotation total must equal subtotal minus discount.");
+      }
       if (advanceRequired > amount) throw new Error("Advance required cannot exceed quotation total.");
 
       const row: any = {
