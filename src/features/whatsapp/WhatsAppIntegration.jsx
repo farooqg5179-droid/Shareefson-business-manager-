@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import "./whatsappBudget.css";
 
 const META_APP_ID = "1381022357216151";
 const WHATSAPP_CONFIG_ID = "1526035649413444";
