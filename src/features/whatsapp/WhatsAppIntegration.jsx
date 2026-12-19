@@ -18,6 +18,78 @@ function getSignupAccountData(payload) {
   };
 }
 
+
+function WhatsAppBudgetControls({ session }) {
+  const userId = session?.user?.id;
+  const [settings, setSettings] = useState({ monthly_budget_pkr: 1000, allow_marketing_templates: false, allow_utility_templates: false, allow_paid_service_replies: false, free_service_messages_per_number: 1000, alert_threshold_percent: 80 });
+  const [usage, setUsage] = useState({ spend: 0, counts: { service: 0, utility: 0, marketing: 0, authentication: 0 }, loading: true });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function loadBudget() {
+    if (!supabase || !userId) return;
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    const [settingResult, usageResult] = await Promise.all([
+      supabase.from("ss_whatsapp_budget_settings").select("*").eq("user_id", userId).maybeSingle(),
+      supabase.from("ss_whatsapp_cost_events").select("category,estimated_cost_pkr,delivered,direction").eq("user_id", userId).eq("direction", "outbound").eq("delivered", true).gte("created_at", monthStart.toISOString())
+    ]);
+    if (settingResult.data) setSettings(current => ({ ...current, ...settingResult.data }));
+    const counts = { service: 0, utility: 0, marketing: 0, authentication: 0 };
+    let spend = 0;
+    (usageResult.data || []).forEach(row => { if (counts[row.category] !== undefined) counts[row.category] += 1; spend += Number(row.estimated_cost_pkr || 0); });
+    setUsage({ spend, counts, loading: false });
+    if (settingResult.error || usageResult.error) setMessage("Budget data load nahi ho saka. Database permissions check karein.");
+  }
+  useEffect(() => { void loadBudget(); }, [userId]);
+
+  async function saveBudget(event) {
+    event.preventDefault();
+    if (!supabase || !userId) return;
+    setSaving(true); setMessage("");
+    const payload = {
+      user_id: userId,
+      monthly_budget_pkr: Math.max(0, Number(settings.monthly_budget_pkr || 0)),
+      allow_marketing_templates: Boolean(settings.allow_marketing_templates),
+      allow_utility_templates: Boolean(settings.allow_utility_templates),
+      allow_paid_service_replies: Boolean(settings.allow_paid_service_replies),
+      free_service_messages_per_number: 1000,
+      alert_threshold_percent: 80,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase.from("ss_whatsapp_budget_settings").upsert(payload, { onConflict: "user_id" });
+    setSaving(false);
+    setMessage(error ? "Settings save nahi hui: " + error.message : "WhatsApp budget settings save ho gayi hain.");
+  }
+  const budget = Number(settings.monthly_budget_pkr || 0);
+  const percent = budget > 0 ? Math.min(100, usage.spend / budget * 100) : (usage.spend > 0 ? 100 : 0);
+  const money = value => "Rs. " + Number(value || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 });
+
+  return <div className="wa-budget-card">
+    <div className="wa-budget-heading"><div><h3>WhatsApp Budget Control</h3><p>Meta message spending monitor karein.</p></div><span className="wa-budget-status">Monthly limit</span></div>
+    <div className="wa-budget-usage"><div><small>Logged Meta spend this month</small><strong>{usage.loading ? "Loading..." : money(usage.spend)}</strong></div><div><small>Your monthly budget</small><strong>{money(budget)}</strong></div></div>
+    <div className="wa-budget-track"><span style={{ width: percent + "%" }} /></div>
+    <small className="wa-budget-footnote">{percent.toFixed(0)}% of monthly budget used. Estimate is based on delivered messages logged by the app.</small>
+    <div className="wa-budget-rates">
+      <div><span>Service replies</span><b>First 1,000 per number/month free, then $0.015</b></div>
+      <div><span>Utility templates</span><b>$0.015 each</b></div>
+      <div><span>Marketing templates</span><b>$0.0473 each</b></div>
+      <div><span>Authentication templates</span><b>$0.015 each</b></div>
+    </div>
+    <div className="wa-budget-counts"><span>Service: {usage.counts.service}</span><span>Utility: {usage.counts.utility}</span><span>Marketing: {usage.counts.marketing}</span><span>OTP: {usage.counts.authentication}</span></div>
+    <form className="wa-budget-form" onSubmit={saveBudget}>
+      <label>Monthly WhatsApp budget (PKR)<input type="number" min="0" step="100" value={settings.monthly_budget_pkr} onChange={e => setSettings(s => ({ ...s, monthly_budget_pkr: e.target.value }))} /></label>
+      <label className="wa-budget-toggle"><input type="checkbox" checked={settings.allow_paid_service_replies} onChange={e => setSettings(s => ({ ...s, allow_paid_service_replies: e.target.checked }))} /> Allow paid service replies after free 1,000</label>
+      <label className="wa-budget-toggle"><input type="checkbox" checked={settings.allow_utility_templates} onChange={e => setSettings(s => ({ ...s, allow_utility_templates: e.target.checked }))} /> Allow paid utility templates</label>
+      <label className="wa-budget-toggle"><input type="checkbox" checked={settings.allow_marketing_templates} onChange={e => setSettings(s => ({ ...s, allow_marketing_templates: e.target.checked }))} /> Allow marketing / promotional templates</label>
+      <button className="gold-button wide" type="submit" disabled={saving}>{saving ? "Saving..." : "Save Budget Controls"}</button>
+    </form>
+    <p className="wa-budget-safety">Default: paid service replies, utility and marketing templates are OFF. Customer messages are free. PKR estimate uses Rs. 280 per USD; Meta bills in USD.</p>
+    {message && <p className="form-message" role="status">{message}</p>}
+  </div>;
+}
+
 export default function WhatsAppIntegration({ session }) {
   const [sdkReady, setSdkReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -183,6 +255,7 @@ export default function WhatsAppIntegration({ session }) {
         <div><small>Signup Configuration</small><strong>{WHATSAPP_CONFIG_ID}</strong></div>
         <div><small>Embedded Signup</small><strong>V5</strong></div>
       </div>
+      <WhatsAppBudgetControls session={session} />
       <label className="whatsapp-mode-label">Connection method</label>
       <select value={signupMode} onChange={e => setSignupMode(e.target.value)} disabled={busy}>
         <option value="coexistence">WhatsApp Business App + Cloud API (Coexistence)</option>
