@@ -1,0 +1,12 @@
+
+.wa-budget-card{margin:18px 0;padding:18px;border:1px solid #d8c47b;border-radius:18px;background:#fffdf7;box-shadow:0 7px 22px rgba(0,0,0,.035)}
+.wa-budget-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.wa-budget-heading h3{margin:0;font-family:'Playfair Display',serif;font-size:21px}.wa-budget-heading p{margin:5px 0 12px;color:#6e6e73;font-size:13px}
+.wa-budget-status{white-space:nowrap;border:1px solid #d8c47b;border-radius:20px;padding:5px 9px;color:#735900;font-size:11px;font-weight:800}
+.wa-budget-usage{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wa-budget-usage>div{padding:12px;border:1px solid #e7e1cf;border-radius:12px;background:#fff}.wa-budget-usage small,.wa-budget-usage strong{display:block}.wa-budget-usage small{color:#6e6e73;font-size:11px}.wa-budget-usage strong{margin-top:5px;font-size:20px}
+.wa-budget-track{height:9px;margin:14px 0 6px;overflow:hidden;border-radius:99px;background:#eee9dc}.wa-budget-track span{display:block;height:100%;border-radius:99px;background:#c9a227;transition:width .2s}
+.wa-budget-footnote,.wa-budget-safety{display:block;color:#686868;font-size:11px;line-height:1.5}.wa-budget-rates{display:grid;gap:7px;margin:14px 0}.wa-budget-rates>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wa-budget-rates span{color:#666;font-size:12px}.wa-budget-rates b{text-align:right;font-size:12px}
+.wa-budget-counts{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}.wa-budget-counts span{padding:5px 8px;border-radius:8px;background:#f2efe7;color:#454545;font-size:11px;font-weight:700}
+.wa-budget-form{display:grid;gap:10px}.wa-budget-form>label:first-child{display:grid;gap:6px;font-size:13px;font-weight:800}.wa-budget-form input[type=number]{width:100%;padding:12px;border:1px solid #d8d8d8;border-radius:10px;background:#fff;color:#111}
+.wa-budget-toggle{display:flex;align-items:center;gap:9px;font-size:12px;color:#333}.wa-budget-toggle input{width:17px;height:17px;accent-color:#a98515;flex:0 0 auto}
+.wa-budget-safety{margin:12px 0 0;padding:10px;border-radius:10px;background:#f5f1e5}
+@media(max-width:420px){.wa-budget-rates>div{align-items:flex-start;flex-direction:column;gap:3px}.wa-budget-rates b{text-align:left}.wa-budget-heading{flex-direction:column}}
