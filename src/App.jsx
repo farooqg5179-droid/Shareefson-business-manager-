@@ -431,7 +431,7 @@ function App() {
   const [globalSearch, setGlobalSearch] = useState("");
   const [fileUploading, setFileUploading] = useState(false);
   const [fileMessage, setFileMessage] = useState("");
-  const [businessName, setBusinessName] = useState("Shareef Sons Events Organizer");
+  const [businessName, setBusinessName] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [address, setAddress] = useState("");
@@ -1640,8 +1640,10 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <p className="eyebrow">SHAREEF SONS</p>
-          <h1>Supabase Connection Missing</h1>
+          <p className="eyebrow">BIZORA BUSINESS SUITE</p>
+          <h1>Bizora</h1>
+          <p className="auth-product-name">Smart Business Management</p>
+          <h2>Connection unavailable</h2>
           <p className="auth-subtitle">The app could not connect to Supabase. The screen is protected from the startup crash, but the Supabase configuration must be available in the Android build before Login and Signup can work.</p>
           <p className="auth-error">Do not put your Supabase secret/service-role key here. Use the publishable/anon key for the app.</p>
         </div>
@@ -1653,9 +1655,11 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <p className="eyebrow">BIZORA</p>
+          <div className="auth-brand-mark" aria-hidden="true"><span>B</span></div>
+          <p className="eyebrow">BIZORA BUSINESS SUITE</p>
           <h1>Bizora</h1>
-          <p className="auth-subtitle">Smart Business Management for your company.</p>
+          <p className="auth-product-name">Bizora | Smart Business Management</p>
+          <p className="auth-subtitle">{isSignup ? "Create your account and register your business workspace." : "Sign in to your own secure business workspace."}</p>
 
           <div className="auth-tabs">
             <button className={!isSignup ? "active" : ""} onClick={() => setIsSignup(false)}>Login</button>
@@ -1689,7 +1693,7 @@ function App() {
       <div className="dashboard">
         {notificationMessage && <div className="notification-banner" onClick={() => setNotificationMessage("")}>🔔 {notificationMessage}<span>×</span></div>}
         <div className="welcome-card">
-          <p>SHAREEF SONS</p><h2>{businessName}</h2><span>Business overview & daily operations</span>
+          <p>BIZORA BUSINESS SUITE</p><h2>{businessName || "Welcome to Bizora"}</h2><span>{session?.user?.user_metadata?.full_name ? `Welcome, ${session.user.user_metadata.full_name}` : "Your business overview & daily operations"}</span>
         </div>
         <div className="dashboard-report-card">
           <div className="dashboard-report-head">
@@ -2410,7 +2414,7 @@ function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-title"><p className="eyebrow">SHAREEF SONS</p><h1>{currentPage === "home" ? "Business Dashboard" : pageTitle(currentPage)}</h1></div>
+        <div className="topbar-title"><p className="eyebrow">BIZORA · {businessName || "YOUR BUSINESS"}</p><h1>{currentPage === "home" ? "Business Dashboard" : pageTitle(currentPage)}</h1><small className="account-owner-name">{session?.user?.user_metadata?.full_name || session?.user?.email || ""}</small></div>
         <div className="global-search-wrap">
           <input className="global-search" value={globalSearch} onChange={e=>setGlobalSearch(e.target.value)} placeholder="Search customers, bookings, invoices..." autoComplete="off" />
           {globalSearch.trim() && <div className="global-search-results">{globalResults.length ? globalResults.map((r,i)=><button key={`${r.type}-${i}`} type="button" onClick={()=>{ if(r.page==="customer-detail") setSelectedCustomer(r.data); if(r.page==="booking-detail") setSelectedBooking(r.data); if(r.page==="invoice-detail") setSelectedInvoice(r.data); setCurrentPage(r.page); setGlobalSearch(""); }}><strong>{r.title}</strong><span>{r.type} • {r.sub}</span></button>) : <div className="search-empty">No matching records found.</div>}</div>}
