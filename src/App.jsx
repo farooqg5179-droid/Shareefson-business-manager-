@@ -2347,7 +2347,7 @@ function App() {
 
   function renderSettings() {
     const dropdown = (title, description, content, className = "") => (
-      <details className={`settings-dropdown ${className}`}>
+      <details name="bizora-settings-sections" className={`settings-dropdown ${className}`}>
         <summary>
           <span><strong>{title}</strong><small>{description}</small></span>
           <b className="settings-dropdown-chevron">⌄</b>
@@ -2360,9 +2360,9 @@ function App() {
       <PageHeader title="Settings" action={<button className="secondary-button" onClick={() => setCurrentPage("home")}>← Back</button>} />
 
       {dropdown("WhatsApp Integration", "Connect your business WhatsApp account", <WhatsAppIntegration session={session} />)}
-      {dropdown("Design & Appearance", "Custom field styles and template themes", <div className="form-card menu-pricing-settings-link"><h2>Design & Appearance</h2><p>Custom Fields Appearance aur Template Themes ko alag manage karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("design-settings")}>Open Design Settings</button></div>)}
-      {dropdown("Menu & Pricing", "Food menu, packages and service rates", <div className="form-card menu-pricing-settings-link"><h2>Menu & Pricing</h2><p>Food menu, per-kg rates, serving quantity, lights, stage aur doosri services ke rates manage karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("menu-pricing")}>Open Menu & Pricing</button></div>)}
-      {dropdown("Menu & Order Template Studio", "Create and customize branded menu templates", <div className="form-card menu-pricing-settings-link"><h2>Menu & Order Template Studio</h2><p>Shareef Sons logo ke sath branded menu templates banayein, menu details customize karein aur order summary PDF mein export karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("menu-templates")}>Open Template Studio</button></div>)}
+      {dropdown("Design & Appearance", "Custom field styles and template themes", <BizoraDesignSettings session={session} onBack={() => setCurrentPage("settings")} />)}
+      {dropdown("Menu & Pricing", "Food menu, packages and service rates", <MenuPricingManager />)}
+      {dropdown("Menu & Order Template Studio", "Create and customize branded menu templates", <MenuTemplateStudio businessProfile={{ business_name: businessName, phone, whatsapp_number: whatsapp, address, logo_url: logoPreview }} session={session} />)}
 
       {dropdown("Account & Security", "Sign out from this device", <div className="form-card settings-signout-card"><h2>Account & Security</h2><p>Sign out of your account on this device.</p><button type="button" className="danger-button settings-signout-button" onClick={async () => {
         if (!window.confirm("Are you sure you want to sign out?")) return;
