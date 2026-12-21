@@ -135,8 +135,10 @@ function AIQuotationPoster({ data, session }) {
 export default function AICommandCenter({ session }) {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState(null);
+  // Keep conversation history isolated per signed-in account on shared devices.
+  const historyStorageKey = `ss_ai_chat_history_v1_${session?.user?.id || "guest"}`;
   const [chatHistory, setChatHistory] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("ss_ai_chat_history_v1") || "[]"); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(historyStorageKey) || "[]"); } catch { return []; }
   });
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -147,8 +149,8 @@ export default function AICommandCenter({ session }) {
   const chunksRef = useRef([]);
 
   useEffect(() => {
-    try { localStorage.setItem("ss_ai_chat_history_v1", JSON.stringify(chatHistory.slice(-60))); } catch {}
-  }, [chatHistory]);
+    try { localStorage.setItem(historyStorageKey, JSON.stringify(chatHistory.slice(-60))); } catch {}
+  }, [chatHistory, historyStorageKey]);
 
   useEffect(() => {
     return () => {
