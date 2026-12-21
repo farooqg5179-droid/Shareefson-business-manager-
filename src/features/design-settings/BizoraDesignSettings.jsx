@@ -1,0 +1,198 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import "./BizoraDesignSettings.css";
+
+const DEFAULT_STYLE = {
+  fieldBackground: "#ffffff",
+  fieldText: "#171717",
+  labelColor: "#666666",
+  borderColor: "#dedede",
+  addButton: "#b8941f",
+  editButton: "#242424",
+  removeButton: "#fff1ef",
+  foreground: "#171717",
+  background: "#ffffff",
+  autoTheme: true
+};
+
+const DEFAULT_THEME = {
+  id: "bizora-default",
+  name: "Bizora Gold",
+  foreground: "#171717",
+  background: "#ffffff",
+  headerBackground: "#171717",
+  headerText: "#ffffff",
+  footerBackground: "#f6f3e8",
+  footerText: "#5e4a13",
+  headingColor: "#8f6f08",
+  bodyTextColor: "#333333",
+  headerPosition: "top",
+  footerPosition: "bottom"
+};
+
+const MENU = [
+  { id: "custom-fields", title: "Custom Fields Appearance", detail: "Fields, labels, borders and action buttons" },
+  { id: "themes", title: "Template Themes", detail: "Header, footer, headings and document colors" }
+];
+
+export default function BizoraDesignSettings({ session, onBack }) {
+  const [active, setActive] = useState("");
+  const [style, setStyle] = useState(DEFAULT_STYLE);
+  const [themes, setThemes] = useState([DEFAULT_THEME]);
+  const [activeThemeId, setActiveThemeId] = useState(DEFAULT_THEME.id);
+  const [themeDraft, setThemeDraft] = useState(DEFAULT_THEME);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const userId = session?.user?.id;
+
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      if (!userId || !supabase) { setLoading(false); return; }
+      const { data, error } = await supabase.from("ss_design_settings")
+        .select("custom_fields_style,template_themes,active_theme_id")
+        .eq("user_id", userId).maybeSingle();
+      if (!alive) return;
+      if (error) setMessage(error.message);
+      if (data) {
+        setStyle({ ...DEFAULT_STYLE, ...(data.custom_fields_style || {}) });
+        const loaded = Array.isArray(data.template_themes) && data.template_themes.length ? data.template_themes : [DEFAULT_THEME];
+        setThemes(loaded);
+        const selected = loaded.find(t => t.id === data.active_theme_id) || loaded[0];
+        setActiveThemeId(selected.id);
+        setThemeDraft(selected);
+      }
+      setLoading(false);
+    }
+    load();
+    return () => { alive = false; };
+  }, [userId]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--bizora-field-bg", style.fieldBackground);
+    root.style.setProperty("--bizora-field-text", style.fieldText);
+    root.style.setProperty("--bizora-field-label", style.labelColor);
+    root.style.setProperty("--bizora-field-border", style.borderColor);
+    root.style.setProperty("--bizora-field-add", style.addButton);
+    root.style.setProperty("--bizora-field-edit", style.editButton);
+    root.style.setProperty("--bizora-field-remove", style.removeButton);
+  }, [style]);
+
+  const selectedTheme = useMemo(() => themes.find(t => t.id === activeThemeId) || DEFAULT_THEME, [themes, activeThemeId]);
+
+  async function persist(nextStyle = style, nextThemes = themes, nextActive = activeThemeId) {
+    if (!userId) { setMessage("Please sign in again."); return; }
+    setSaving(true);
+    setMessage("");
+    const payload = {
+      user_id: userId,
+      custom_fields_style: nextStyle,
+      template_themes: nextThemes,
+      active_theme_id: nextActive,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase.from("ss_design_settings").upsert(payload, { onConflict: "user_id" });
+    setSaving(false);
+    setMessage(error ? error.message : "Changes saved successfully.");
+  }
+
+  function updateStyle(key, value) { setStyle(old => ({ ...old, [key]: value })); }
+  function updateTheme(key, value) { setThemeDraft(old => ({ ...old, [key]: value })); }
+
+  function newTheme() {
+    const theme = { ...DEFAULT_THEME, id: crypto.randomUUID(), name: "New Theme" };
+    setThemes(old => [...old, theme]);
+    setActiveThemeId(theme.id);
+    setThemeDraft(theme);
+    setMessage("New theme created. Customize it and save.");
+  }
+
+  function chooseTheme(id) {
+    const theme = themes.find(t => t.id === id);
+    if (!theme) return;
+    setActiveThemeId(id);
+    setThemeDraft(theme);
+  }
+
+  function saveTheme() {
+    const next = themes.map(t => t.id === themeDraft.id ? themeDraft : t);
+    setThemes(next);
+    setActiveThemeId(themeDraft.id);
+    persist(style, next, themeDraft.id);
+  }
+
+  function duplicateTheme() {
+    const copy = { ...themeDraft, id: crypto.randomUUID(), name: themeDraft.name + " Copy" };
+    const next = [...themes, copy];
+    setThemes(next);
+    setActiveThemeId(copy.id);
+    setThemeDraft(copy);
+    persist(style, next, copy.id);
+  }
+
+  if (loading) return <div className="bizora-design"><p>Loading design settings...</p></div>;
+
+  return (
+    <div className="bizora-design">
+      <div className="bizora-design-heading">
+        <div><span className="bizora-eyebrow">BIZORA • PERSONALIZATION</span><h2>Design & Appearance</h2><p>Manage custom field styling separately from document themes.</p></div>
+        <button className="bizora-secondary" onClick={active ? () => setActive("") : onBack}>{active ? "← Settings" : "← Back"}</button>
+      </div>
+
+      {!active && <div className="bizora-settings-list">
+        {MENU.map(item => <button className="bizora-settings-item" key={item.id} onClick={() => setActive(item.id)}>
+          <span><strong>{item.title}</strong><small>{item.detail}</small></span><b>›</b>
+        </button>)}
+      </div>}
+
+      {active === "custom-fields" && <section className="bizora-panel">
+        <div className="bizora-panel-title"><div><h3>Custom Fields Appearance</h3><p>These colors are for additional fields, not for invoice or menu templates.</p></div><button className="bizora-secondary" onClick={() => setActive("")}>← All Settings</button></div>
+        <div className="bizora-color-grid">
+          {[
+            ["fieldBackground","Field Background"],["fieldText","Field Text"],["labelColor","Label Color"],["borderColor","Border Color"],
+            ["addButton","Add Button"],["editButton","Edit Button"],["removeButton","Remove Button"],["foreground","Foreground"],["background","Background"]
+          ].map(([key,label]) => <label className="bizora-color-control" key={key}><span>{label}</span><input type="color" value={style[key]} onChange={e => updateStyle(key,e.target.value)} /></label>)}
+        </div>
+        <label className="bizora-auto"><input type="checkbox" checked={style.autoTheme} onChange={e => updateStyle("autoTheme",e.target.checked)} /> Use automatic theme matching</label>
+        <div className="bizora-preview" style={{background:style.background,color:style.foreground}}>
+          <span className="bizora-preview-label" style={{color:style.labelColor}}>CUSTOM FIELD PREVIEW</span>
+          <label style={{color:style.labelColor}}>Event reference</label>
+          <input readOnly value="Example custom field" style={{background:style.fieldBackground,color:style.fieldText,borderColor:style.borderColor}} />
+          <div className="bizora-preview-actions"><button style={{background:style.addButton}}>Add</button><button style={{background:style.editButton}}>Edit</button><button style={{background:style.removeButton,color:"#9b2c20"}}>Remove</button></div>
+        </div>
+        <button className="bizora-primary" disabled={saving} onClick={() => persist()}>{saving ? "Saving..." : "Save & Apply Custom Field Style"}</button>
+      </section>}
+
+      {active === "themes" && <section className="bizora-panel">
+        <div className="bizora-panel-title"><div><h3>Template Themes</h3><p>Manage document themes independently from custom field appearance.</p></div><button className="bizora-secondary" onClick={() => setActive("")}>← All Settings</button></div>
+        <div className="bizora-theme-toolbar">
+          <select value={activeThemeId} onChange={e => chooseTheme(e.target.value)}>{themes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+          <button className="bizora-secondary" onClick={newTheme}>+ Add New Theme</button>
+          <button className="bizora-secondary" onClick={duplicateTheme}>Duplicate</button>
+        </div>
+        <label className="bizora-text-control">Theme Name<input value={themeDraft.name} onChange={e => updateTheme("name",e.target.value)} /></label>
+        <div className="bizora-color-grid">
+          {[
+            ["foreground","Foreground"],["background","Background"],["headerBackground","Header Background"],["headerText","Header Text"],
+            ["footerBackground","Footer Background"],["footerText","Footer Text"],["headingColor","Heading Color"],["bodyTextColor","Body Text"]
+          ].map(([key,label]) => <label className="bizora-color-control" key={key}><span>{label}</span><input type="color" value={themeDraft[key]} onChange={e => updateTheme(key,e.target.value)} /></label>)}
+        </div>
+        <div className="bizora-position-grid">
+          <label>Header Position<select value={themeDraft.headerPosition} onChange={e => updateTheme("headerPosition",e.target.value)}><option value="top">Top</option><option value="center">Centered</option></select></label>
+          <label>Footer Position<select value={themeDraft.footerPosition} onChange={e => updateTheme("footerPosition",e.target.value)}><option value="bottom">Bottom</option><option value="center">Centered</option></select></label>
+        </div>
+        <div className="bizora-theme-preview" style={{background:themeDraft.background,color:themeDraft.foreground}}>
+          <header style={{background:themeDraft.headerBackground,color:themeDraft.headerText}}>BUSINESS DOCUMENT HEADER</header>
+          <h4 style={{color:themeDraft.headingColor}}>Document Heading</h4><p style={{color:themeDraft.bodyTextColor}}>Live preview of your template text and business details.</p>
+          <footer style={{background:themeDraft.footerBackground,color:themeDraft.footerText}}>Footer • Terms & Conditions</footer>
+        </div>
+        <button className="bizora-primary" disabled={saving} onClick={saveTheme}>{saving ? "Saving..." : "Save & Apply Theme"}</button>
+      </section>}
+
+      {message && <p className="bizora-message">{message}</p>}
+      <p className="bizora-footnote">Settings are saved to this signed-in account only.</p>
+    </div>
+  );
+}
