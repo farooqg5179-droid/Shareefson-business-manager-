@@ -55,6 +55,10 @@ jobs:
           print("Android notification and exact-alarm permissions configured.")
           PY
 
+      - name: Prepare Bizora app icon
+        run: |
+          npx --yes sharp-cli -i assets/bizora-icon.svg -o assets/icon.png resize 1024 1024
+
       - name: Generate Android App Icon
         run: |
           npx @capacitor/assets generate \
