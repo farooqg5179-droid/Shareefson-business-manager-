@@ -645,3 +645,109 @@ body,.app{background:var(--page)}
 .settings-detail-page>.form-card,.settings-detail-page>.customization-card{margin-top:0}
 .settings-detail-page .page-heading{position:relative}
 @media(max-width:520px){.bizora-auth-card{padding:25px 19px 22px;border-radius:22px}.bizora-auth-icon{width:104px;height:104px}.bizora-auth-card h1{font-size:33px}.settings-page-link{min-height:72px;padding:11px 12px}.settings-page-copy strong{font-size:13px}.settings-page-copy small{font-size:10px}}
+
+
+/* Bizora unified responsive page system and lightweight motion */
+:root{
+  --bizora-blue:#17477f;
+  --bizora-blue-deep:#12365f;
+  --bizora-blue-soft:#edf4fc;
+  --bizora-gold:#c49a35;
+  --bizora-gold-soft:#fbf7eb;
+  --bizora-motion:cubic-bezier(.2,.75,.25,1);
+}
+html{scroll-behavior:smooth}
+.app{overflow-x:clip;background:#fbfcfe}
+.app-page-shell{
+  display:block;width:100%;min-width:0;min-height:calc(100dvh - 150px);
+  padding:0 0 18px;margin:0 auto;isolation:isolate;
+  animation:bizoraPageIn .28s var(--bizora-motion) both;
+}
+.app-page-shell>*{min-width:0}
+.app-page-shell>.dashboard,
+.app-page-shell>.quotation-page,
+.app-page-shell>.ss-template-studio{
+  width:min(1120px,100%);max-width:1120px;margin-left:auto;margin-right:auto;
+}
+.app-page-shell>.dashboard{padding:20px}
+.app-page-shell .settings-detail-page{min-height:calc(100dvh - 245px)}
+.app-page-shell .settings-detail-page>.customization-card,
+.app-page-shell .settings-detail-page>.form-card,
+.app-page-shell .settings-detail-page>.danger-zone{width:100%;max-width:100%}
+.app-page-shell .bizora-design{width:100%;max-width:100%;padding:0 0 36px}
+.app-page-shell .bizora-panel{width:100%;min-width:0}
+.app-page-shell .ss-studio-layout{min-width:0}
+.app-page-shell .page-heading{width:100%}
+.app-page-shell :is(input,select,textarea){max-width:100%;min-width:0}
+.app-page-shell :is(button,.button,.gold-button,.secondary-button,.danger-button,.q-primary,.q-back,.bizora-primary,.bizora-secondary){
+  -webkit-tap-highlight-color:transparent;transition:transform .16s var(--bizora-motion),box-shadow .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease;
+}
+.app-page-shell button:active{transform:scale(.975)}
+.app-page-shell :is(.gold-button,.secondary-button,.danger-button,.q-primary,.q-back,.bizora-primary,.bizora-secondary){min-height:40px}
+.app-page-shell :is(input,select,textarea){scroll-margin-top:90px}
+.app-page-shell :is(.stat-card,.summary-card,.list-card,.form-card,.customization-card,.q-card,.bizora-panel,.settings-page-link,.ss-studio-form){
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s var(--bizora-motion);
+}
+.app-page-shell :is(.stat-card,.summary-card,.list-card,.form-card,.customization-card,.q-card,.bizora-panel,.settings-page-link):hover{
+  border-color:#d9c58e;box-shadow:0 9px 26px rgba(23,71,127,.07);
+}
+.app-page-shell .settings-page-link:hover{transform:translateY(-2px)}
+.app-page-shell .page-heading h2{color:var(--bizora-blue-deep)}
+.app-page-shell .settings-page-icon{background:var(--bizora-blue-soft);color:var(--bizora-blue)}
+.app-page-shell .settings-page-link{min-height:78px}
+.app-page-shell .settings-hub-intro{background:linear-gradient(110deg,#fff 0%,#f2f6fc 100%)}
+.app-page-shell .settings-hub-mark{background:var(--bizora-blue-soft);color:var(--bizora-blue)}
+.app-page-shell .bizora-primary,.app-page-shell .gold-button{
+  background:linear-gradient(110deg,#17477f,#2464a3);border-color:#17477f;color:#fff;
+  box-shadow:0 4px 12px rgba(23,71,127,.12)
+}
+.app-page-shell .bizora-secondary,.app-page-shell .secondary-button{
+  border-color:#d7dfeb;background:#fff;color:#24415f
+}
+.app-page-shell .bizora-primary:hover,.app-page-shell .gold-button:hover{
+  box-shadow:0 7px 18px rgba(23,71,127,.2);filter:saturate(1.08)
+}
+.app-page-shell .q-primary{background:linear-gradient(110deg,#17477f,#2464a3)}
+.app-page-shell .q-card:focus-within,.app-page-shell .form-card:focus-within{border-color:#b7cce5}
+.app-page-shell .ss-template-head,.app-page-shell .quotation-top{align-items:center}
+.app-page-shell .q-actions{max-width:100%}
+.app-page-shell .q-row,.app-page-shell .attachment-item{min-width:0}
+.app-page-shell .q-row-main{min-width:0;overflow-wrap:anywhere}
+.app-page-shell .q-actions button{min-height:36px}
+@keyframes bizoraPageIn{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes bizoraSoftIn{
+  from{opacity:0;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(min-width:900px){
+  .app-page-shell>.dashboard{padding:24px 28px}
+  .app-page-shell .settings-page-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+}
+@media(max-width:800px){
+  .app-page-shell{min-height:calc(100dvh - 138px);padding-bottom:12px}
+  .app-page-shell>.dashboard{padding:15px}
+  .app-page-shell>.quotation-page{padding:16px 14px 90px}
+  .app-page-shell .settings-detail-page{min-height:calc(100dvh - 220px)}
+}
+@media(max-width:560px){
+  .app-page-shell{min-height:calc(100dvh - 130px)}
+  .app-page-shell>.dashboard{padding:13px 12px}
+  .app-page-shell>.quotation-page{padding:13px 11px 90px}
+  .app-page-shell .page-heading{gap:8px}
+  .app-page-shell .page-heading h2{font-size:21px}
+  .app-page-shell .header-actions{gap:6px}
+  .app-page-shell .settings-page-list{grid-template-columns:1fr}
+  .app-page-shell .settings-page-link{min-height:72px}
+  .app-page-shell .bizora-panel{padding:14px}
+  .app-page-shell .bizora-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-page-shell .q-row{grid-template-columns:minmax(0,1fr) auto}
+  .app-page-shell .q-actions{grid-column:1/-1}
+  .app-page-shell :is(.gold-button,.secondary-button,.danger-button,.q-primary,.bizora-primary,.bizora-secondary){max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .app-page-shell,.app-page-shell *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
