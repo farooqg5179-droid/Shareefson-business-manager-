@@ -1638,9 +1638,9 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <p className="eyebrow">SHAREEF SONS</p>
-          <h1>Events Organizer</h1>
-          <p className="auth-subtitle">Business management system for customers, bookings, invoices and payments.</p>
+          <p className="eyebrow">BIZORA</p>
+          <h1>Bizora</h1>
+          <p className="auth-subtitle">Smart Business Management for your company.</p>
 
           <div className="auth-tabs">
             <button className={!isSignup ? "active" : ""} onClick={() => setIsSignup(false)}>Login</button>
