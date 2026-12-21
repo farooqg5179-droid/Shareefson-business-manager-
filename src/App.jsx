@@ -2462,7 +2462,9 @@ function App() {
         <button className="more-toggle" onClick={() => setMoreOpen(v => !v)} aria-label="Open menu">☰</button>
       </header>
 
-      {renderPage()}
+      <main className={`app-page-shell page-view-${String(currentPage).replace(/[^a-z0-9-]/gi, "-")}`} key={currentPage}>
+        {renderPage()}
+      </main>
 
       <nav className="bottom-nav">
         <button className={currentPage === "home" ? "active" : ""} onClick={() => setCurrentPage("home")}>⌂<span>Home</span></button>
