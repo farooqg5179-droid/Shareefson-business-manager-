@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+<title id="title">Bizora Smart Business Management</title>
+<defs>
+ <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#f5f0e5"/></linearGradient>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1260bd"/><stop offset=".52" stop-color="#07377d"/><stop offset="1" stop-color="#061d50"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a3"/><stop offset=".35" stop-color="#e6a91c"/><stop offset=".68" stop-color="#b87508"/><stop offset="1" stop-color="#ffdc67"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="12"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".18"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1024" height="1024" rx="190" fill="url(#ivory)"/>
+<rect x="18" y="18" width="988" height="988" rx="174" fill="none" stroke="url(#gold)" stroke-width="18"/>
+<path d="M44 238V180Q44 44 180 44h160L44 340z" fill="url(#navy)"/>
+<path d="M980 784v60q0 136-136 136H690z" fill="url(#navy)"/>
+<g filter="url(#shadow)">
+ <path d="M270 195Q270 150 315 150h286q145 0 145 130 0 104-96 137 126 24 126 151 0 164-177 164H235l128-88h231q88 0 88-82 0-78-91-78H438v-91h146q67 0 67-75 0-76-79-76H365v323l-95 68z" fill="url(#navy)" stroke="#e4a922" stroke-width="5" stroke-linejoin="round"/>
+ <rect x="426" y="252" width="174" height="166" rx="24" fill="#fffefa" stroke="url(#gold)" stroke-width="12"/>
+ <path d="M461 235v45M565 235v45" stroke="#092b68" stroke-width="19" stroke-linecap="round"/>
+ <path d="M452 305h122" stroke="#092b68" stroke-width="12" stroke-linecap="round"/>
+ <g fill="#0a397d"><rect x="456" y="329" width="31" height="31" rx="6"/><rect x="503" y="329" width="31" height="31" rx="6"/><rect x="550" y="329" width="31" height="31" rx="6"/><rect x="456" y="374" width="31" height="26" rx="6"/><rect x="503" y="374" width="31" height="26" rx="6"/></g><rect x="550" y="374" width="31" height="26" rx="6" fill="url(#gold)"/>
+ <path d="M155 565Q385 435 695 334q73-24 119-18-73 20-117 54Q415 535 174 626z" fill="url(#gold)" stroke="#b7770c" stroke-width="4"/>
+ <g fill="url(#gold)"><path d="M720 252l0-65 38-24v89z"/><path d="M777 252l0-98 38-24v122z"/><path d="M834 252l0-131 38-24v155z"/></g>
+</g>
+<text x="512" y="830" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="142" font-weight="800" letter-spacing="-7" fill="#08275f">B<tspan fill="url(#gold)">i</tspan>zora</text>
+<path d="M190 885H430m164 0h240" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+<path d="M512 860l20 25-20 25-20-25z" fill="url(#gold)"/>
+</svg>
