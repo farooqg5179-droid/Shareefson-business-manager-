@@ -134,8 +134,10 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
     quotations: compact(context?.quotations, ["id", "customer_id", "quotation_number", "event_type", "event_date", "guests", "total", "status"], 8),
     payments: compact(context?.payments, ["id", "customer_id", "booking_id", "payment_type", "amount", "payment_date", "notes"], 10),
     expenses: compact(context?.expenses, ["id", "category", "amount", "expense_date", "notes"], 10),
-    menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
-    menuTemplates: (context?.menuTemplates || []).slice(0, 20).map((row: any) => ({ id: row.id, name: row.name, template_data: row.template_data })),
+    menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 12),
+    // Template payloads can contain large design JSON. The model only needs identifiers;
+    // the full template remains available server-side when preparing the quotation.
+    menuTemplates: (context?.menuTemplates || []).slice(0, 5).map((row: any) => ({ id: row.id, name: row.name })),
   };
 
   const send = async (userContext: any) => {
@@ -184,8 +186,8 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
       quotations: [],
       payments: [],
       expenses: [],
-      menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
-      menuTemplates: (context?.menuTemplates || []).slice(0, 20).map((row: any) => ({ id: row.id, name: row.name, template_data: row.template_data })),
+      menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 6),
+      menuTemplates: (context?.menuTemplates || []).slice(0, 3).map((row: any) => ({ id: row.id, name: row.name })),
     });
   }
 }
