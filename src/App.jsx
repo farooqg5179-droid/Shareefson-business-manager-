@@ -362,6 +362,7 @@ function App() {
 
   const [isSignup, setIsSignup] = useState(false);
   const [name, setName] = useState("");
+  const [signupBusinessName, setSignupBusinessName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -662,7 +663,7 @@ function App() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim() } }
+          options: { data: { full_name: name.trim(), business_name: signupBusinessName.trim() } }
         });
 
         if (error) throw error;
@@ -712,12 +713,26 @@ function App() {
       .maybeSingle();
 
     if (data) {
-      setBusinessName(data.business_name || "Shareef Sons Events Organizer");
+      setBusinessName(data.business_name || "My Business");
       setPhone(data.phone || "");
       setWhatsapp(data.whatsapp_number || "");
       setAddress(data.address || "");
       setLogoPreview(data.logo_url || "");
       setSignaturePreview(data.signature_url || "");
+    } else {
+      const suggestedName = session.user.user_metadata?.business_name?.trim() || "My Business";
+      const { data: createdProfile, error } = await supabase.from("ss_business_profiles").upsert({
+        user_id: session.user.id,
+        business_name: suggestedName
+      }, { onConflict: "user_id" }).select("*").single();
+      if (!error && createdProfile) {
+        setBusinessName(createdProfile.business_name || suggestedName);
+        setPhone(createdProfile.phone || "");
+        setWhatsapp(createdProfile.whatsapp_number || "");
+        setAddress(createdProfile.address || "");
+        setLogoPreview(createdProfile.logo_url || "");
+        setSignaturePreview(createdProfile.signature_url || "");
+      }
     }
   }
 
@@ -1649,7 +1664,10 @@ function App() {
 
           <form onSubmit={handleAuth}>
             {isSignup && (
-              <input placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required />
+              <>
+                <input placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required />
+                <input placeholder="Your company / business name" value={signupBusinessName} onChange={e => setSignupBusinessName(e.target.value)} required />
+              </>
             )}
             <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
             <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} />
