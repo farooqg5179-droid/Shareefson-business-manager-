@@ -315,10 +315,11 @@ export default function AICommandCenter({ session }) {
     <section className="ai-command-center">
       <div className="ai-command-header">
         <div>
-          <span className="ai-command-badge">AI AUTOMATION + VOICE</span>
-          <h2>AI Command Center</h2>
-          <p>Type or speak: customers, bookings, invoices, quotations, finance and business actions.</p>
+          <span className="ai-command-badge">BIZORA INTELLIGENCE</span>
+          <h2>AI Business Assistant</h2>
+          <p>Your business co-pilot for customers, bookings, quotations, invoices and financial insights. Review every important action before it runs.</p>
         </div>
+        <button type="button" className="ai-header-clear" onClick={() => { setChatHistory([]); setResult(null); setError(""); }} disabled={loading || confirming} aria-label="Clear conversation">Clear chat</button>
       </div>
 
       <div className="ai-chat-history" aria-live="polite">
@@ -328,6 +329,17 @@ export default function AICommandCenter({ session }) {
             <p>{turn.text}</p>
           </div>
         ))}
+      </div>
+
+      <div className="ai-quick-prompts" aria-label="Quick AI commands">
+        <span>TRY A COMMAND</span>
+        <div>
+          <button type="button" onClick={() => setMessage("Aaj ki daily business briefing do.")}>Daily briefing</button>
+          <button type="button" onClick={() => setMessage("Meri upcoming bookings list karo.")}>Upcoming bookings</button>
+          <button type="button" onClick={() => setMessage("Pending invoices aur customer balances summarize karo.")}>Pending balances</button>
+          <button type="button" onClick={() => setMessage("Is month ki income, recorded payments aur expenses ka summary do. Profit ka claim tabhi karna jab records fully reconcile hon.")}>Financial summary</button>
+          <button type="button" onClick={() => setMessage("100 guests ke liye menu quotation prepare karo. Saved menu rates use karna, prices invent mat karna.")}>Prepare quotation</button>
+        </div>
       </div>
 
       <textarea
