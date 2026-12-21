@@ -14,6 +14,8 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Media } from "@capacitor-community/media";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { Printer } from "@capgo/capacitor-printer";
 
 const REMINDER_CHANNEL_ID = "shareef-son-booking-reminders-v3";
@@ -2096,6 +2098,33 @@ function App() {
     }
   }
 
+  async function shareInvoiceOnWhatsApp() {
+    try {
+      if (!selectedInvoice) return;
+      const canvas = await buildInvoiceCanvas();
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Invoice image could not be created.")), "image/jpeg", 0.95));
+      const fileName = `invoice-${String(selectedInvoice.invoice_number || "invoice").replace(/[^a-zA-Z0-9_-]/g, "-")}.jpg`;
+      const message = `Invoice: ${selectedInvoice.invoice_number || "Invoice"}\nCustomer: ${selectedInvoice.customer_name || selectedInvoice.ss_customers?.name || "Customer"}\nTotal: ${money(selectedInvoice.total_amount)}\nBalance Due: ${money(selectedInvoice.remaining_amount)}`;
+      if (Capacitor.isNativePlatform()) {
+        const base64 = canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+        const written = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache, recursive: true });
+        await Share.share({ title: `Invoice ${selectedInvoice.invoice_number || ""}`, text: message, files: [written.uri], dialogTitle: "Send invoice image" });
+      } else {
+        const file = new File([blob], fileName, { type: "image/jpeg" });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          await navigator.share({ title: `Invoice ${selectedInvoice.invoice_number || ""}`, text: message, files: [file] });
+        } else {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a"); link.href = url; link.download = fileName; link.click();
+          URL.revokeObjectURL(url);
+          alert("Invoice image download ho gayi. Ab WhatsApp chat mein image attachment ke taur par bhej dein.");
+        }
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") alert(e?.message || "Invoice image WhatsApp par share nahi ho saki.");
+    }
+  }
+
   async function printInvoice() {
     try {
       const canvas = await buildInvoiceCanvas();
@@ -2210,6 +2239,7 @@ function App() {
           <button className="secondary-button" onClick={printInvoice}>🖨 Print A4</button>
           <button className="secondary-button" onClick={saveInvoicePdf}>📄 Save A4 PDF</button>
           <button className="secondary-button" onClick={saveInvoiceToGallery}>↓ Save Image</button>
+          <button className="secondary-button" onClick={shareInvoiceOnWhatsApp}>WhatsApp Image</button>
           <button className="danger-button" onClick={() => deleteInvoice(selectedInvoice)}>Delete</button>
         </div>
       </div>
