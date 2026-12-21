@@ -108,7 +108,15 @@ export default function BizoraDesignSettings({ session, onBack }) {
   function updateTheme(key, value) { setThemeDraft(old => ({ ...old, [key]: value })); }
 
   function newTheme() {
-    const theme = { ...DEFAULT_THEME, id: crypto.randomUUID(), name: "New Theme" };
+    const palettes = [
+      { name: "Emerald", foreground: "#18352d", background: "#ffffff", headerBackground: "#174c3b", headerText: "#ffffff", footerBackground: "#eaf3ee", footerText: "#24543f", headingColor: "#18845b", bodyTextColor: "#344b40" },
+      { name: "Royal Blue", foreground: "#1d2b45", background: "#ffffff", headerBackground: "#183a68", headerText: "#ffffff", footerBackground: "#edf2fa", footerText: "#29486e", headingColor: "#2865a8", bodyTextColor: "#35465d" },
+      { name: "Burgundy", foreground: "#3c2028", background: "#ffffff", headerBackground: "#642b3b", headerText: "#ffffff", footerBackground: "#f8edf0", footerText: "#6b3545", headingColor: "#9b4058", bodyTextColor: "#4d343b" },
+      { name: "Teal", foreground: "#17383b", background: "#ffffff", headerBackground: "#15545a", headerText: "#ffffff", footerBackground: "#e9f4f3", footerText: "#24565a", headingColor: "#16818a", bodyTextColor: "#365256" },
+      { name: "Charcoal", foreground: "#242424", background: "#ffffff", headerBackground: "#242424", headerText: "#ffffff", footerBackground: "#f0f0f0", footerText: "#444444", headingColor: "#777777", bodyTextColor: "#444444" }
+    ];
+    const palette = palettes[(themes.length - 1) % palettes.length];
+    const theme = { ...DEFAULT_THEME, ...palette, id: crypto.randomUUID(), name: `${palette.name} Theme ${themes.length + 1}` };
     setThemes(old => [...old, theme]);
     setActiveThemeId(theme.id);
     setThemeDraft(theme);
