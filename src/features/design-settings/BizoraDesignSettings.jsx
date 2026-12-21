@@ -27,7 +27,13 @@ const DEFAULT_THEME = {
   headingColor: "#8f6f08",
   bodyTextColor: "#333333",
   headerPosition: "top",
-  footerPosition: "bottom"
+  footerPosition: "bottom",
+  applyToMenuPoster: true,
+  applyToQuotation: false,
+  applyToInvoice: false,
+  quotationWatermarkType: "none",
+  quotationWatermarkText: "SHAREEF SONS EVENTS ORGANIZER",
+  quotationWatermarkOpacity: 10
 };
 
 const MENU = [
@@ -167,6 +173,19 @@ export default function BizoraDesignSettings({ session, onBack }) {
 
       {active === "themes" && <section className="bizora-panel">
         <div className="bizora-panel-title"><div><h3>Template Themes</h3><p>Manage document themes independently from custom field appearance.</p></div><button className="bizora-secondary" onClick={() => setActive("")}>← All Settings</button></div>
+        <div className="bizora-apply-options">
+          <strong>Apply this theme to</strong>
+          <label><input type="checkbox" checked={themeDraft.applyToMenuPoster !== false} onChange={e => updateTheme("applyToMenuPoster",e.target.checked)} /> Menu package template / poster</label>
+          <label><input type="checkbox" checked={!!themeDraft.applyToQuotation} onChange={e => updateTheme("applyToQuotation",e.target.checked)} /> Quotation paper design (white paper stays white)</label>
+          <label><input type="checkbox" checked={!!themeDraft.applyToInvoice} onChange={e => updateTheme("applyToInvoice",e.target.checked)} /> Invoice design</label>
+        </div>
+        <div className="bizora-watermark-settings">
+          <h4>Quotation Watermark</h4>
+          <label>Watermark Type<select value={themeDraft.quotationWatermarkType || "none"} onChange={e => updateTheme("quotationWatermarkType",e.target.value)}><option value="none">No watermark</option><option value="logo">Business logo</option><option value="text">Business name</option></select></label>
+          {themeDraft.quotationWatermarkType === "text" && <label>Watermark Text<input value={themeDraft.quotationWatermarkText || ""} onChange={e => updateTheme("quotationWatermarkText",e.target.value)} placeholder="Business name" /></label>}
+          {themeDraft.quotationWatermarkType !== "none" && <label>Watermark Opacity ({themeDraft.quotationWatermarkOpacity ?? 10}%)<input type="range" min="3" max="25" value={themeDraft.quotationWatermarkOpacity ?? 10} onChange={e => updateTheme("quotationWatermarkOpacity",Number(e.target.value))} /></label>}
+          <small>Watermark prints behind the quotation content on a white A4 page.</small>
+        </div>
         <div className="bizora-theme-toolbar">
           <select value={activeThemeId} onChange={e => chooseTheme(e.target.value)}>{themes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <button className="bizora-secondary" onClick={newTheme}>+ Add New Theme</button>
