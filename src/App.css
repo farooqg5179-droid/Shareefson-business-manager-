@@ -578,3 +578,18 @@ body,.app{background:var(--page)}
 .whatsapp-session-info { display:grid; gap:5px; margin-top:12px; padding:12px; border-radius:10px; background:#f7f6f2; overflow-wrap:anywhere; }
 .whatsapp-session-info small { color:#555; }
 @media(max-width:520px) { .whatsapp-config-summary { grid-template-columns:1fr; } }
+
+/* Expandable Settings dropdown sections */
+.settings-dropdown{margin:12px 0;border:1px solid #e6dfcc;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 3px 12px rgba(25,20,8,.045)}
+.settings-dropdown>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;list-style:none;cursor:pointer;padding:16px;background:linear-gradient(110deg,#fff 0%,#fbf8ef 100%);-webkit-tap-highlight-color:transparent}
+.settings-dropdown>summary::-webkit-details-marker{display:none}
+.settings-dropdown>summary>span{display:grid;gap:5px;min-width:0}
+.settings-dropdown>summary strong{font-size:14px;color:#24211a}
+.settings-dropdown>summary small{font-size:11px;color:#817a6a;font-weight:400}
+.settings-dropdown-chevron{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#f0e8d2;color:#80651c;font-size:19px;transition:transform .2s ease}
+.settings-dropdown[open]>summary{border-bottom:1px solid #eee7d7;background:#f9f5e9}
+.settings-dropdown[open]>summary .settings-dropdown-chevron{transform:rotate(180deg)}
+.settings-dropdown-content{padding:12px}
+.settings-dropdown-content>.form-card,.settings-dropdown-content>.customization-card{margin:0;border:0;box-shadow:none;padding:8px 4px}
+.settings-dropdown-content>.danger-zone{margin:0}
+@media(max-width:600px){.settings-dropdown>summary{padding:14px}.settings-dropdown-content{padding:9px}.settings-dropdown>summary strong{font-size:13px}}
