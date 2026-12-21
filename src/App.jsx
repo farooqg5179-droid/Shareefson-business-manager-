@@ -2469,7 +2469,7 @@ function App() {
         <button className={currentPage.startsWith("customer") ? "active" : ""} onClick={() => setCurrentPage("customers")}>♙<span>Customers</span></button>
         <button className={currentPage.startsWith("booking") ? "active" : ""} onClick={() => setCurrentPage("bookings")}>▣<span>Bookings</span></button>
         <button className={currentPage.startsWith("invoice") ? "active" : ""} onClick={() => setCurrentPage("invoices")}>▤<span>Invoices</span></button>
-        <button className={["payments", "expenses", "notes", "calendar", "settings"].includes(currentPage) ? "active" : ""} onClick={() => setMoreOpen(true)}>☰<span>More</span></button>
+        <button className={["payments", "expenses", "notes", "calendar"].includes(currentPage) || currentPage.startsWith("settings") ? "active" : ""} onClick={() => setMoreOpen(true)}>☰<span>More</span></button>
       </nav>
 
       {moreOpen && <div className="side-menu-backdrop" onClick={() => setMoreOpen(false)}></div>}
