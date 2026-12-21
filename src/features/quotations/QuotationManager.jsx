@@ -50,6 +50,28 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   const [viewQuotation, setViewQuotation] = useState(null);
   const [gallerySaving, setGallerySaving] = useState(false);
 
+  const [designTheme, setDesignTheme] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    async function loadDesignTheme() {
+      const userId = session?.user?.id;
+      if (!userId) return;
+      const { data } = await supabase.from("ss_design_settings")
+        .select("template_themes,active_theme_id").eq("user_id", userId).maybeSingle();
+      if (!alive || !data) return;
+      const themes = Array.isArray(data.template_themes) ? data.template_themes : [];
+      const active = themes.find(item => item.id === data.active_theme_id) || themes[0];
+      if (active) setDesignTheme(active);
+    }
+    loadDesignTheme();
+    return () => { alive = false; };
+  }, [session?.user?.id]);
+
+  const themeColor = (key, fallback) => {
+    const value = designTheme?.[key];
+    return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+  };
+
   async function load() {
     const userId = session?.user?.id;
     if (!userId) {
@@ -219,11 +241,11 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     const logo = businessProfile.logo_url || "";
     const rows = items.map(i => `<tr><td>${escapeHtml(i.description)}</td><td>${i.quantity}</td><td>Rs. ${money(i.rate)}</td><td>Rs. ${money(Number(i.quantity) * Number(i.rate))}</td></tr>`).join("");
     const html = `<!doctype html><html><head><title>${q.quotation_number}</title><style>
-      @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#171717;margin:0;font-size:12px}
-      .head{display:flex;justify-content:space-between;border-bottom:2px solid #c7a44a;padding-bottom:12px}.brand{display:flex;gap:12px;align-items:center}.logo{width:58px;height:58px;object-fit:contain}.name{font-size:20px;font-weight:800}.muted{color:#666;font-size:11px}
-      h1{font-size:24px;margin:20px 0 5px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7f6f2;padding:12px;border-radius:8px;margin:15px 0}
-      table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{background:#171717;color:#fff}td:nth-child(n+2),th:nth-child(n+2){text-align:right}
-      .totals{margin-left:auto;width:260px;margin-top:15px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:16px;font-weight:800;border-top:2px solid #171717;margin-top:5px;padding-top:8px}
+      @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:${themeColor("foreground","#171717")};margin:0;font-size:12px;background:${themeColor("background","#ffffff")}}
+      .head{display:flex;justify-content:space-between;border-bottom:2px solid ${themeColor("headingColor","#c7a44a")};background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#ffffff")};padding:12px;border-radius:8px}.brand{display:flex;gap:12px;align-items:center}.logo{width:58px;height:58px;object-fit:contain}.name{font-size:20px;font-weight:800}.muted{color:#666;font-size:11px}
+      h1{font-size:24px;margin:20px 0 5px;color:${themeColor("headingColor","#8f6f08")}}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:${themeColor("footerBackground","#f7f6f2")};color:${themeColor("foreground","#171717")};padding:12px;border-radius:8px;margin:15px 0}
+      table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#fff")}}td:nth-child(n+2),th:nth-child(n+2){text-align:right}
+      .totals{margin-left:auto;width:260px;margin-top:15px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:16px;font-weight:800;border-top:2px solid ${themeColor("headingColor","#171717")};margin-top:5px;padding-top:8px;color:${themeColor("headingColor","#171717")}}
       .notes{margin-top:25px}.footer{margin-top:50px;display:flex;justify-content:space-between}.sign{min-width:180px;border-top:1px solid #444;padding-top:6px;text-align:center}
       </style></head><body><div class="head"><div class="brand">${logo ? `<img class="logo" src="${escapeAttr(logo)}">` : ""}<div><div class="name">${escapeHtml(businessProfile.business_name || "Shareef Sons Events Organizer")}</div><div class="muted">${escapeHtml(businessProfile.address || "")}</div><div class="muted">${escapeHtml(businessProfile.phone || "")}</div></div></div><div><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span class="muted">${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div></div>
       <h1>Quotation</h1><div class="meta"><div><b>Customer</b><br>${escapeHtml(customer.name || "")}<br>${escapeHtml(customer.phone || "")}<br>${escapeHtml(customer.address || "")}</div><div><b>Event</b><br>${escapeHtml(q.event_type || "Event")}<br>Date: ${escapeHtml(q.event_date || "TBC")} ${escapeHtml(q.event_time || "")}<br>Venue: ${escapeHtml(q.venue || "TBC")}<br>Guests: ${escapeHtml(String(q.guests || "TBC"))}</div></div>
