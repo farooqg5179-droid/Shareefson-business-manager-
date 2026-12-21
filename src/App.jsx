@@ -1655,10 +1655,10 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <div className="auth-brand-mark" aria-hidden="true"><span>B</span></div>
+          <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
           <p className="eyebrow">BIZORA BUSINESS SUITE</p>
           <h1>Bizora</h1>
-          <p className="auth-product-name">Bizora | Smart Business Management</p>
+          <p className="auth-product-name">Smart Business Management</p>
           <p className="auth-subtitle">{isSignup ? "Create your account and register your business workspace." : "Sign in to your own secure business workspace."}</p>
 
           <div className="auth-tabs">
@@ -1693,7 +1693,7 @@ function App() {
       <div className="dashboard">
         {notificationMessage && <div className="notification-banner" onClick={() => setNotificationMessage("")}>🔔 {notificationMessage}<span>×</span></div>}
         <div className="welcome-card">
-          <p>BIZORA BUSINESS SUITE</p><h2>{businessName || "Welcome to Bizora"}</h2><span>{session?.user?.user_metadata?.full_name ? `Welcome, ${session.user.user_metadata.full_name}` : "Your business overview & daily operations"}</span>
+          <h2>{businessName || "Welcome"}</h2><span>{session?.user?.user_metadata?.full_name ? `Welcome, ${session.user.user_metadata.full_name}` : "Your business overview & daily operations"}</span>
         </div>
         <div className="dashboard-report-card">
           <div className="dashboard-report-head">
@@ -2414,7 +2414,7 @@ function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-title"><p className="eyebrow">BIZORA · {businessName || "YOUR BUSINESS"}</p><h1>{currentPage === "home" ? "Business Dashboard" : pageTitle(currentPage)}</h1><small className="account-owner-name">{session?.user?.user_metadata?.full_name || session?.user?.email || ""}</small></div>
+        <div className="topbar-title"><p className="eyebrow">{businessName || "BUSINESS WORKSPACE"}</p><h1>{currentPage === "home" ? "Business Dashboard" : pageTitle(currentPage)}</h1><small className="account-owner-name">{session?.user?.user_metadata?.full_name || session?.user?.email || ""}</small></div>
         <div className="global-search-wrap">
           <input className="global-search" value={globalSearch} onChange={e=>setGlobalSearch(e.target.value)} placeholder="Search customers, bookings, invoices..." autoComplete="off" />
           {globalSearch.trim() && <div className="global-search-results">{globalResults.length ? globalResults.map((r,i)=><button key={`${r.type}-${i}`} type="button" onClick={()=>{ if(r.page==="customer-detail") setSelectedCustomer(r.data); if(r.page==="booking-detail") setSelectedBooking(r.data); if(r.page==="invoice-detail") setSelectedInvoice(r.data); setCurrentPage(r.page); setGlobalSearch(""); }}><strong>{r.title}</strong><span>{r.type} • {r.sub}</span></button>) : <div className="search-empty">No matching records found.</div>}</div>}
