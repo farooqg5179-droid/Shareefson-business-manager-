@@ -1640,8 +1640,7 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <p className="eyebrow">BIZORA BUSINESS SUITE</p>
-          <h1>Bizora</h1>
+          <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
           <p className="auth-product-name">Smart Business Management</p>
           <h2>Connection unavailable</h2>
           <p className="auth-subtitle">The app could not connect to Supabase. The screen is protected from the startup crash, but the Supabase configuration must be available in the Android build before Login and Signup can work.</p>
@@ -1656,8 +1655,7 @@ function App() {
       <div className="auth-page">
         <div className="auth-card">
           <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
-          <p className="eyebrow">BIZORA BUSINESS SUITE</p>
-          <h1>Bizora</h1>
+          <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
           <p className="auth-product-name">Smart Business Management</p>
           <p className="auth-subtitle">{isSignup ? "Create your account and register your business workspace." : "Sign in to your own secure business workspace."}</p>
 
