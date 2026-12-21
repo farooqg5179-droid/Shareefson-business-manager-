@@ -68,9 +68,23 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   }, [session?.user?.id]);
 
   const themeColor = (key, fallback) => {
-    const value = designTheme?.[key];
+    const value = designTheme?.applyToQuotation === true ? designTheme?.[key] : undefined;
     return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
   };
+
+  function quotationWatermarkMarkup(q) {
+    const type = designTheme?.quotationWatermarkType || "none";
+    const opacity = Math.min(0.25, Math.max(0.03, Number(designTheme?.quotationWatermarkOpacity ?? 10) / 100));
+    if (type === "logo") {
+      const logoUrl = q.business_logo_url_snapshot || businessProfile.logo_url || "";
+      return logoUrl ? `<div class="q-watermark q-watermark-logo"><img src="${escapeAttr(logoUrl)}" style="opacity:${opacity}" alt=""></div>` : "";
+    }
+    if (type === "text") {
+      const text = designTheme?.quotationWatermarkText || q.business_name_snapshot || businessProfile.business_name || "SHAREEF SONS EVENTS ORGANIZER";
+      return `<div class="q-watermark q-watermark-text" style="opacity:${opacity}">${escapeHtml(text)}</div>`;
+    }
+    return "";
+  }
 
   async function load() {
     const userId = session?.user?.id;
@@ -241,13 +255,13 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     const logo = businessProfile.logo_url || "";
     const rows = items.map(i => `<tr><td>${escapeHtml(i.description)}</td><td>${i.quantity}</td><td>Rs. ${money(i.rate)}</td><td>Rs. ${money(Number(i.quantity) * Number(i.rate))}</td></tr>`).join("");
     const html = `<!doctype html><html><head><title>${q.quotation_number}</title><style>
-      @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:${themeColor("foreground","#171717")};margin:0;font-size:12px;background:${themeColor("background","#ffffff")}}
+      @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:${themeColor("foreground","#171717")};margin:0;font-size:12px;background:#fff;position:relative}.q-watermark{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:0;pointer-events:none}.q-watermark-logo img{width:65%;max-height:65%;object-fit:contain}.q-watermark-text{font-size:42px;font-weight:900;letter-spacing:4px;transform:rotate(-32deg);text-align:center;color:#777;white-space:pre-wrap}.head,h1,.meta,table,.totals,.notes,.footer{position:relative;z-index:1}
       .head{display:flex;justify-content:space-between;border-bottom:2px solid ${themeColor("headingColor","#c7a44a")};background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#ffffff")};padding:12px;border-radius:8px}.brand{display:flex;gap:12px;align-items:center}.logo{width:58px;height:58px;object-fit:contain}.name{font-size:20px;font-weight:800}.muted{color:#666;font-size:11px}
       h1{font-size:24px;margin:20px 0 5px;color:${themeColor("headingColor","#8f6f08")}}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:${themeColor("footerBackground","#f7f6f2")};color:${themeColor("foreground","#171717")};padding:12px;border-radius:8px;margin:15px 0}
       table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#fff")}}td:nth-child(n+2),th:nth-child(n+2){text-align:right}
       .totals{margin-left:auto;width:260px;margin-top:15px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:16px;font-weight:800;border-top:2px solid ${themeColor("headingColor","#171717")};margin-top:5px;padding-top:8px;color:${themeColor("headingColor","#171717")}}
       .notes{margin-top:25px}.footer{margin-top:50px;display:flex;justify-content:space-between}.sign{min-width:180px;border-top:1px solid #444;padding-top:6px;text-align:center}
-      </style></head><body><div class="head"><div class="brand">${logo ? `<img class="logo" src="${escapeAttr(logo)}">` : ""}<div><div class="name">${escapeHtml(businessProfile.business_name || "Shareef Sons Events Organizer")}</div><div class="muted">${escapeHtml(businessProfile.address || "")}</div><div class="muted">${escapeHtml(businessProfile.phone || "")}</div></div></div><div><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span class="muted">${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div></div>
+      </style></head><body>${quotationWatermarkMarkup(q)}<div class="head"><div class="brand">${logo ? `<img class="logo" src="${escapeAttr(logo)}">` : ""}<div><div class="name">${escapeHtml(businessProfile.business_name || "Shareef Sons Events Organizer")}</div><div class="muted">${escapeHtml(businessProfile.address || "")}</div><div class="muted">${escapeHtml(businessProfile.phone || "")}</div></div></div><div><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span class="muted">${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div></div>
       <h1>Quotation</h1><div class="meta"><div><b>Customer</b><br>${escapeHtml(customer.name || "")}<br>${escapeHtml(customer.phone || "")}<br>${escapeHtml(customer.address || "")}</div><div><b>Event</b><br>${escapeHtml(q.event_type || "Event")}<br>Date: ${escapeHtml(q.event_date || "TBC")} ${escapeHtml(q.event_time || "")}<br>Venue: ${escapeHtml(q.venue || "TBC")}<br>Guests: ${escapeHtml(String(q.guests || "TBC"))}</div></div>
       <table><thead><tr><th>Service / Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="totals"><div class="line"><span>Subtotal</span><b>Rs. ${money(q.subtotal)}</b></div><div class="line"><span>Discount</span><b>Rs. ${money(q.discount)}</b></div><div class="line grand"><span>Total</span><b>Rs. ${money(q.total)}</b></div><div class="line"><span>Advance required</span><b>Rs. ${money(q.advance_required)}</b></div></div>
@@ -313,12 +327,14 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     const businessPhone = q.business_phone_snapshot || businessProfile.phone || "";
     const rows = items.map(i => `<tr><td>${escapeHtml(i.description)}</td><td>${i.quantity}</td><td>Rs. ${money(i.rate)}</td><td>Rs. ${money(Number(i.quantity) * Number(i.rate))}</td></tr>`).join("");
     return `
-      <div class="q-a4-brand">
+      <div class="q-a4-paper" style="position:relative;background:#fff;color:${themeColor("foreground","#171717")};">
+      ${quotationWatermarkMarkup(q)}
+      <div class="q-a4-brand" style="${designTheme?.applyToQuotation === true ? `background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#ffffff")};border-color:${themeColor("headingColor","#c7a44a")};` : "background:#fff;color:#171717;border-color:#c7a44a;"}">
         <div class="q-a4-brand-left">${logo ? `<img src="${escapeAttr(logo)}" crossorigin="anonymous" alt="">` : ""}<div><div class="q-a4-business-name">${escapeHtml(businessName)}</div><div class="q-a4-muted">${escapeHtml(businessAddress)}</div><div class="q-a4-muted">${escapeHtml(businessPhone)}</div></div></div>
         <div class="q-a4-number"><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span>${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div>
       </div>
-      <h1 class="q-a4-title">Quotation</h1>
-      <div class="q-a4-meta">
+      <h1 class="q-a4-title" style="color:${themeColor("headingColor","#8f6f08")}">Quotation</h1>
+      <div class="q-a4-meta" style="background:${themeColor("footerBackground","#f7f6f2")};color:${themeColor("foreground","#171717")}">
         <div><b>Customer</b><br>${escapeHtml(q.customer_name_snapshot || customer.name || "Customer")}<br>${escapeHtml(q.customer_phone_snapshot || customer.phone || "")}<br>${escapeHtml(q.customer_address_snapshot || customer.address || "")}</div>
         <div><b>Event</b><br>${escapeHtml(q.event_type || "Event")}<br>Date: ${escapeHtml(q.event_date || "TBC")} ${escapeHtml(q.event_time || "")}<br>Venue: ${escapeHtml(q.venue || "TBC")}<br>Guests: ${escapeHtml(String(q.guests || "TBC"))}</div>
       </div>
@@ -326,7 +342,8 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       <div class="q-a4-totals"><div><span>Subtotal</span><b>Rs. ${money(q.subtotal)}</b></div><div><span>Discount</span><b>Rs. ${money(q.discount)}</b></div><div class="grand"><span>Total</span><b>Rs. ${money(q.total)}</b></div><div><span>Advance required</span><b>Rs. ${money(q.advance_required)}</b></div></div>
       ${q.notes ? `<div class="q-a4-notes"><b>Notes</b><p>${escapeHtml(q.notes)}</p></div>` : ""}
       <div class="q-a4-notes"><b>Terms & Conditions</b><p>${escapeHtml(q.terms || "")}</p></div>
-      <div class="q-a4-signs"><div>Customer Approval</div><div>Authorized Signature</div></div>
+      <div class="q-a4-signs" style="border-color:${themeColor("headingColor","#c7a44a")}"><div>Customer Approval</div><div>Authorized Signature</div></div>
+      </div>
     `;
   }
 
