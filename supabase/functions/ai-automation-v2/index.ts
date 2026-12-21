@@ -188,7 +188,8 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
 }
 
 async function loadContext(db: any, userId: string) {
-  const [customers, bookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates] =
+  const today = pakistanDate();
+  const [customers, upcomingBookings, recentBookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates] =
     await Promise.all([
       db.from("ss_customers")
         .select("id,name,phone,whatsapp_number,address,notes")
@@ -196,10 +197,20 @@ async function loadContext(db: any, userId: string) {
         .order("created_at", { ascending: false })
         .limit(100),
 
+      // Keep upcoming events first so the AI can answer current scheduling questions.
       db.from("ss_bookings")
         .select("id,customer_id,customer_name,event_type,event_date,event_time,venue,guests,total_amount,advance_amount,remaining_amount,status,notes")
         .eq("user_id", userId)
+        .gte("event_date", today)
         .order("event_date", { ascending: true })
+        .limit(100),
+
+      // Also retain the latest past events for explicit history questions.
+      db.from("ss_bookings")
+        .select("id,customer_id,customer_name,event_type,event_date,event_time,venue,guests,total_amount,advance_amount,remaining_amount,status,notes")
+        .eq("user_id", userId)
+        .lt("event_date", today)
+        .order("event_date", { ascending: false })
         .limit(100),
 
       db.from("ss_invoices")
@@ -239,9 +250,15 @@ async function loadContext(db: any, userId: string) {
         .limit(30),
     ]);
 
+  const results = [customers, upcomingBookings, recentBookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates];
+  const failed = results.find((result: any) => result.error);
+  if (failed?.error) {
+    throw new Error("Business data could not be loaded safely: " + failed.error.message);
+  }
+
   return {
     customers: customers.data || [],
-    bookings: bookings.data || [],
+    bookings: [...(upcomingBookings.data || []), ...(recentBookings.data || [])],
     invoices: invoices.data || [],
     quotations: quotations.data || [],
     payments: payments.data || [],
