@@ -1655,7 +1655,6 @@ function App() {
       <div className="auth-page">
         <div className="auth-card">
           <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
-          <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
           <p className="auth-product-name">Smart Business Management</p>
           <p className="auth-subtitle">{isSignup ? "Create your account and register your business workspace." : "Sign in to your own secure business workspace."}</p>
 
