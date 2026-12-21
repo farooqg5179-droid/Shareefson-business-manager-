@@ -291,13 +291,44 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     ].filter(Boolean).join("\\n");
   }
 
-  function shareQuotationOnWhatsApp(q) {
-    const customer = customerMap[q.customer_id] || {};
-    const rawPhone = q.customer_whatsapp_snapshot || customer.whatsapp_number || q.customer_phone_snapshot || customer.phone || "";
-    const phone = String(rawPhone).replace(/[^0-9]/g, "").replace(/^0/, "92");
-    const message = encodeURIComponent(quotationShareText(q) + "\n\nShareef Sons Events Organizer");
-    const url = phone ? `https://wa.me/${phone}?text=${message}` : `https://wa.me/?text=${message}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+  async function shareQuotationOnWhatsApp(q) {
+    let sheet = null;
+    try {
+      sheet = document.createElement("div");
+      sheet.className = "q-a4-sheet q-gallery-capture";
+      sheet.innerHTML = quotationMarkup(q);
+      document.body.appendChild(sheet);
+      await Promise.all(Array.from(sheet.querySelectorAll("img")).map(img => new Promise(resolve => {
+        if (img.complete) return resolve();
+        img.onload = resolve; img.onerror = resolve;
+      })));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const canvas = await html2canvas(sheet, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: "#fff", width: 794, windowWidth: 794 });
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Quotation image could not be created.")), "image/png"));
+      const safeNumber = String(q.quotation_number || "quotation").replace(/[^a-zA-Z0-9_-]/g, "-");
+      const fileName = `quotation-${safeNumber}.png`;
+      const text = quotationShareText(q);
+      if (Capacitor.isNativePlatform()) {
+        const base64 = canvas.toDataURL("image/png").split(",")[1];
+        const written = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache, recursive: true });
+        await Share.share({ title: `Quotation ${q.quotation_number}`, text, files: [written.uri], dialogTitle: "Send quotation image" });
+      } else {
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          await navigator.share({ title: `Quotation ${q.quotation_number}`, text, files: [file] });
+        } else {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url; link.download = fileName; link.click();
+          URL.revokeObjectURL(url);
+          alert("Quotation image download ho gayi. Ab WhatsApp chat mein attachment ke taur par bhej dein.");
+        }
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") alert(e?.message || "Quotation image WhatsApp par share nahi ho saki.");
+    } finally {
+      sheet?.remove();
+    }
   }
 
   async function shareQuotation(q) {
