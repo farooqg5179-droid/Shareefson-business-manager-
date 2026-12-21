@@ -1,1 +1,66 @@
 .menu-pricing-page{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}.menu-pricing-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.menu-pricing-header p{margin:0;color:#9b8125;font-weight:800;letter-spacing:2px}.menu-pricing-header h2{margin:6px 0;font-size:26px}.menu-pricing-header span{color:#777}.menu-pricing-form h3,.menu-pricing-page .form-card h3{margin-top:0}.menu-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.menu-pricing-page label{display:block;margin:10px 0 6px;font-weight:650}.menu-pricing-page input:not([type=checkbox]),.menu-pricing-page select,.menu-pricing-page textarea{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #ddd;border-radius:10px;padding:10px 12px;background:#fff;color:#222;font:inherit}.menu-pricing-page small{display:block;color:#777;margin-top:4px;font-size:12px}.menu-pricing-page .menu-check{display:flex;align-items:center;gap:8px;font-weight:500}.menu-pricing-page .menu-check input{width:18px;height:18px}.menu-form-actions,.menu-row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.menu-table-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.menu-table-heading span{background:#f5e9b7;border-radius:30px;padding:6px 10px;font-weight:700}.menu-table-scroll{overflow-x:auto;margin-top:12px}.menu-pricing-table{border-collapse:collapse;width:100%;min-width:650px}.menu-pricing-table th,.menu-pricing-table td{padding:12px 10px;text-align:left;border-bottom:1px solid #eee;vertical-align:middle}.menu-pricing-table th{background:#faf8f0;color:#756321}.menu-pricing-table td small{display:block}.menu-calc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eee}.menu-calc-row small{display:block;color:#777}.menu-calc-row>strong{white-space:nowrap;color:#80691d}.menu-pricing-page .form-card{border:1px solid #e9e5d8;border-radius:16px;padding:16px;background:#fff}.menu-pricing-page .gold-button{background:#b99b32;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:700}.menu-pricing-page .secondary-button,.menu-pricing-page .danger-button{border-radius:9px;padding:9px 12px}.menu-pricing-page .danger-button{border:1px solid #e3b5b5;color:#9b2525;background:#fff}.menu-pricing-page .form-message{overflow-wrap:anywhere}@media(max-width:600px){.menu-pricing-page{padding:10px}.menu-pricing-header{align-items:flex-start}.menu-pricing-header h2{font-size:22px}.menu-form-grid{grid-template-columns:1fr}.menu-pricing-page .form-card{padding:13px}.menu-pricing-header button{white-space:nowrap}}
+
+/* Compact Menu & Pricing workspace: smaller cards and two-axis scrolling */
+.menu-pricing-page{
+  width:100%;max-width:980px;
+  max-height:calc(100dvh - 178px);
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#b9c9dc #f1f4f8;
+  padding:10px 12px 22px;
+  gap:10px;
+  scroll-behavior:smooth;
+}
+.menu-pricing-page::-webkit-scrollbar{width:7px}
+.menu-pricing-page::-webkit-scrollbar-track{background:#f1f4f8;border-radius:12px}
+.menu-pricing-page::-webkit-scrollbar-thumb{background:#b9c9dc;border-radius:12px}
+.menu-pricing-header{min-height:48px}
+.menu-pricing-header p{font-size:9px;letter-spacing:1.4px}
+.menu-pricing-header h2{font-size:21px;margin:3px 0}
+.menu-pricing-header span{font-size:12px}
+.menu-pricing-page .form-card{padding:11px 13px;border-radius:12px}
+.menu-pricing-page .form-card h3,.menu-pricing-form h3{font-size:15px;margin-bottom:8px}
+.menu-pricing-page label{font-size:12px;margin:6px 0 4px}
+.menu-pricing-page input:not([type=checkbox]),
+.menu-pricing-page select,.menu-pricing-page textarea{
+  min-height:36px;padding:7px 10px;border-radius:8px;font-size:13px
+}
+.menu-form-grid{gap:8px}
+.menu-pricing-page small{font-size:10px;margin-top:2px}
+.menu-pricing-page .menu-check{margin:5px 0;font-size:12px}
+.menu-form-actions,.menu-row-actions{margin-top:8px;gap:6px}
+.menu-pricing-page .gold-button,.menu-pricing-page .secondary-button,.menu-pricing-page .danger-button{
+  min-height:34px;padding:7px 11px;font-size:12px;border-radius:8px
+}
+.menu-table-heading h3{margin:0}
+.menu-table-heading span{font-size:11px;padding:4px 8px}
+.menu-table-scroll{
+  max-width:100%;overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+  scrollbar-width:thin;scrollbar-color:#9eb4cf #edf2f7;
+  border-radius:8px;
+}
+.menu-table-scroll::-webkit-scrollbar{height:9px}
+.menu-table-scroll::-webkit-scrollbar-track{background:#edf2f7;border-radius:10px}
+.menu-table-scroll::-webkit-scrollbar-thumb{background:#9eb4cf;border-radius:10px}
+.menu-pricing-table{min-width:610px}
+.menu-pricing-table th,.menu-pricing-table td{padding:8px 9px;font-size:12px}
+.menu-pricing-table td small{font-size:10px}
+.menu-calc-row{padding:7px 0;font-size:12px}
+.menu-calc-row small{font-size:10px}
+@media(max-width:600px){
+ .menu-pricing-page{max-height:calc(100dvh - 164px);padding:8px 9px 18px;gap:8px}
+ .menu-pricing-header h2{font-size:19px}
+ .menu-pricing-header span{font-size:11px}
+ .menu-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .menu-pricing-page .form-card{padding:10px}
+ .menu-pricing-table{min-width:590px}
+ .menu-pricing-table th,.menu-pricing-table td{padding:7px 8px;font-size:11px}
+}
+@media(max-width:360px){
+ .menu-form-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .menu-pricing-page,.menu-table-scroll{scroll-behavior:auto}
+}
