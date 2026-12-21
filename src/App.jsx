@@ -2322,10 +2322,19 @@ function App() {
     ];
     return <div className="dashboard">
       <PageHeader title="Settings" action={<button className="secondary-button" onClick={() => setCurrentPage("home")}>← Back</button>} />
+<details className="settings-dropdown"><summary><span><strong>WhatsApp Integration</strong><small>Connect your business WhatsApp account</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <WhatsAppIntegration session={session} />
+</div></details>
+<details className="settings-dropdown"><summary><span><strong>Design & Appearance</strong><small>Custom field styles and template themes</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="form-card menu-pricing-settings-link"><h2>Design & Appearance</h2><p>Custom Fields Appearance aur Template Themes ko alag manage karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("design-settings")}>Open Design Settings</button></div>
+</div></details>
+<details className="settings-dropdown"><summary><span><strong>Menu & Pricing</strong><small>Food menu, packages and service rates</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="form-card menu-pricing-settings-link"><h2>Menu & Pricing</h2><p>Food menu, per-kg rates, serving quantity, lights, stage aur doosri services ke rates manage karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("menu-pricing")}>Open Menu & Pricing</button></div>
+</div></details>
+<details className="settings-dropdown"><summary><span><strong>Menu & Order Template Studio</strong><small>Create and customize branded menu templates</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="form-card menu-pricing-settings-link"><h2>Menu & Order Template Studio</h2><p>Shareef Sons logo ke sath branded menu templates banayein, menu details customize karein aur order summary PDF mein export karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("menu-templates")}>Open Template Studio</button></div>
+</div></details>
+<details className="settings-dropdown"><summary><span><strong>Account & Security</strong><small>Sign out from this device</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="form-card settings-signout-card">
         <h2>Account & Security</h2>
         <p>Sign out of your account on this device.</p>
@@ -2335,7 +2344,9 @@ function App() {
           if (error) window.alert(error.message || "Sign out failed. Please try again.");
         }}>Sign Out</button>
       </div>
+</div></details>
 
+<details className="settings-dropdown"><summary><span><strong>Business Profile</strong><small>Business name, phone, WhatsApp and address</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <form className="form-card profile-form" onSubmit={saveBusinessProfile}>
         <h2>Business Profile</h2>
         <label>Business Name</label><input value={businessName} onChange={e => setBusinessName(e.target.value)} />
@@ -2345,7 +2356,9 @@ function App() {
         {profileMessage && <p className="form-message">{profileMessage}</p>}
         <button className="gold-button wide" disabled={profileSaving}>{profileSaving ? "Saving..." : "Save Business Profile"}</button>
       </form>
+</div></details>
 
+<details className="settings-dropdown"><summary><span><strong>Invoice Branding</strong><small>Business logo and digital signature</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="customization-card branding-card">
         <div className="section-heading"><div><h2>Invoice Branding</h2><p>Upload your logo and digital signature. They automatically appear on A4 invoices.</p></div></div>
         <div className="two-col">
@@ -2356,6 +2369,7 @@ function App() {
             <button type="button" className="gold-button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}>{logoUploading ? "Uploading..." : logoPreview ? "Change Logo" : "Upload Logo"}</button>
             {logoMessage && <p className="form-message">{logoMessage}</p>}
           </div>
+</div></details>
           <div className="upload-placeholder">
             <div className="upload-icon">✍️</div><h3>Digital Signature</h3><p>PNG/JPG, maximum 5MB. White background is removed automatically.</p>
             {signaturePreview && <><img src={signaturePreview} className="settings-signature" alt="Digital signature" /><ImageActions url={signaturePreview} label="Signature" /></>}
@@ -2366,12 +2380,14 @@ function App() {
         </div>
       </div>
 
+<details className="settings-dropdown"><summary><span><strong>Notifications & Reminders</strong><small>Booking alerts and Android reminders</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="customization-card notification-card">
         <div className="section-heading">
           <div>
             <h2>🔔 Notifications & Reminders</h2>
             <p>Booking reminders use Android notifications and scheduled alarms.</p>
           </div>
+</div></details>
         </div>
         <div className="button-row">
           <button type="button" className="gold-button" onClick={requestReminderPermission}>
@@ -2385,7 +2401,9 @@ function App() {
         <small className="field-hint">Android mein Notifications aur Alarms & reminders dono allow hone chahiye. Test button se pehle system check ho jayega.</small>
       </div>
 
+<details className="settings-dropdown"><summary><span><strong>Delete Account</strong><small>Permanently delete account and connected data</small></span><b className="settings-dropdown-chevron">⌄</b></summary><div className="settings-dropdown-content">
       <div className="danger-zone"><h3>Delete Account</h3><p>This permanently deletes your account and the Shareef Sons business data connected to it.</p><button className="danger-button" onClick={handleDeleteAccount}>Delete Account</button></div>
+</div></details>
     </div>;
   }
 
