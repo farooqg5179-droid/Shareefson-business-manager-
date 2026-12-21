@@ -593,3 +593,15 @@ body,.app{background:var(--page)}
 .settings-dropdown-content>.form-card,.settings-dropdown-content>.customization-card{margin:0;border:0;box-shadow:none;padding:8px 4px}
 .settings-dropdown-content>.danger-zone{margin:0}
 @media(max-width:600px){.settings-dropdown>summary{padding:14px}.settings-dropdown-content{padding:9px}.settings-dropdown>summary strong{font-size:13px}}
+
+/* Bizora identity across login and signed-in workspace */
+.auth-brand-mark{width:64px;height:64px;margin:0 auto 14px;border:2px solid var(--gold);border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#171717,#050505);box-shadow:0 8px 24px rgba(201,162,39,.2)}
+.auth-brand-mark span{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;color:var(--gold3)}
+.auth-card{text-align:center}
+.auth-card form{text-align:left}
+.auth-product-name{margin:0 0 8px;color:#9b7712;font-size:12px;font-weight:800;letter-spacing:.08em}
+.auth-card h2{margin:8px 0;font-family:'Playfair Display',serif}
+.account-owner-name{display:block;margin-top:3px;color:#777;font-size:11px;font-weight:600}
+.topbar-title{min-width:0}
+.topbar-title .eyebrow{margin-bottom:3px}
+@media(max-width:560px){.auth-brand-mark{width:58px;height:58px}.auth-product-name{font-size:10px}.account-owner-name{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
