@@ -60,7 +60,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
       if (!alive || !data) return;
       const themes = Array.isArray(data.template_themes) ? data.template_themes : [];
       const selected = themes.find(theme => theme.id === data.active_theme_id) || themes[0];
-      if (selected) setDesignTheme(selected);
+      if (selected) setDesignTheme(selected.applyToMenuPoster === false ? null : selected);
     }
     loadDesignTheme();
     return () => { alive = false; };
