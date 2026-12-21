@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - improvements/bizora-complete-update
 
 jobs:
   build-apk:
