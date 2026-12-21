@@ -49,6 +49,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [viewQuotation, setViewQuotation] = useState(null);
   const [gallerySaving, setGallerySaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
 
   const [designTheme, setDesignTheme] = useState(null);
   useEffect(() => {
@@ -170,9 +171,9 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   }
 
   async function save() {
-    if (!session?.user?.id) return alert("Please sign in again before saving.");
-    if (!form?.customer_name?.trim()) return alert("Please enter or select a customer.");
-    if (!form.items.some(i => i.description.trim())) return alert("Add at least one service or item.");
+    if (!session?.user?.id) return setFeedback("Please sign in again before saving.");
+    if (!form?.customer_name?.trim()) return setFeedback("Please enter or select a customer.");
+    if (!form.items.some(i => i.description.trim())) return setFeedback("Add at least one service or item.");
 
     const { subtotal, discount, total } = calculate(form.items, form.discount);
     setSaving(true);
@@ -186,7 +187,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
         .single();
       if (customerError) {
         setSaving(false);
-        return alert(customerError.message);
+        return setFeedback(customerError.message);
       }
       customerId = newCustomer.id;
       setCustomers(prev => [...prev, newCustomer]);
@@ -235,7 +236,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       : await supabase.from("ss_quotations").insert(payload);
 
     setSaving(false);
-    if (error) return alert(error.message);
+    if (error) return setFeedback(error.message);
     setForm(null);
     setSelected(null);
     await load();
@@ -244,7 +245,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   async function remove(q) {
     if (!window.confirm(`Delete ${q.quotation_number}?`)) return;
     const { error } = await supabase.from("ss_quotations").delete().eq("id", q.id).eq("user_id", session?.user?.id);
-    if (error) return alert(error.message);
+    if (error) return setFeedback(error.message);
     if (selected?.id === q.id) { setSelected(null); setForm(null); }
     load();
   }
@@ -268,7 +269,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       ${q.notes ? `<div class="notes"><b>Notes</b><p>${escapeHtml(q.notes)}</p></div>` : ""}<div class="notes"><b>Terms & Conditions</b><p>${escapeHtml(q.terms || "")}</p></div>
       <div class="footer"><div class="sign">Customer Approval</div><div class="sign">Authorized Signature</div></div><script>window.onload=()=>window.print()<\/script></body></html>`;
     const win = window.open("", "_blank", "width=900,height=1000");
-    if (!win) return alert("Please allow pop-ups to print the quotation.");
+    if (!win) return setFeedback("Please allow pop-ups to print the quotation.");
     win.document.write(html); win.document.close();
   }
 
@@ -321,11 +322,11 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
           const link = document.createElement("a");
           link.href = url; link.download = fileName; link.click();
           URL.revokeObjectURL(url);
-          alert("Quotation image download ho gayi. Ab WhatsApp chat mein attachment ke taur par bhej dein.");
+          setFeedback("Quotation image download ho gayi. Ab WhatsApp chat mein attachment ke taur par bhej dein.");
         }
       }
     } catch (e) {
-      if (e?.name !== "AbortError") alert(e?.message || "Quotation image WhatsApp par share nahi ho saki.");
+      if (e?.name !== "AbortError") setFeedback(e?.message || "Quotation image WhatsApp par share nahi ho saki.");
     } finally {
       sheet?.remove();
     }
@@ -340,12 +341,12 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
         await navigator.share({ title: `Quotation ${q.quotation_number}`, text });
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-        alert("Quotation details copied. WhatsApp mein paste kar sakte hain.");
+        setFeedback("Quotation details copied. WhatsApp mein paste kar sakte hain.");
       } else {
-        alert(text);
+        setFeedback(text);
       }
     } catch (e) {
-      if (e?.name !== "AbortError") alert(e?.message || "Could not share quotation.");
+      if (e?.name !== "AbortError") setFeedback(e?.message || "Could not share quotation.");
     }
   }
 
@@ -422,17 +423,17 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
           albumIdentifier: album.identifier,
           fileName: fileName.replace(/\\.png$/i, "")
         });
-        alert("Quotation Gallery mein save ho gayi.");
+        setFeedback("Quotation Gallery mein save ho gayi.");
       } else {
         const link = document.createElement("a");
         link.href = dataUrl;
         link.download = fileName;
         link.click();
-        alert("Quotation image save/download ho gayi.");
+        setFeedback("Quotation image save/download ho gayi.");
       }
     } catch (e) {
       console.error("Quotation gallery save error", e);
-      alert(e?.message || "Quotation gallery mein save nahi ho saki.");
+      setFeedback(e?.message || "Quotation gallery mein save nahi ho saki.");
     } finally {
       sheet?.remove();
       setGallerySaving(false);
@@ -465,13 +466,13 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       })
       .eq("id", q.id);
     if (error) {
-      alert(error.message);
+      setFeedback(error.message);
       return;
     }
     if (onConvertToBooking) {
       onConvertToBooking(next, customerMap[q.customer_id] || { id: q.customer_id || "", name: q.customer_name_snapshot || "" });
     } else {
-      alert("Quotation approved.");
+      setFeedback("Quotation approved.");
     }
     load();
   }
@@ -479,6 +480,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   if (form) {
     const totals = calculate(form.items, form.discount);
     return <>
+    {feedback && <div className="q-feedback" role="status"><span>{feedback}</span><button type="button" onClick={() => setFeedback("")} aria-label="Dismiss message">×</button></div>}
     <div className="quotation-page">
       <div className="quotation-top"><button className="q-back" onClick={() => setForm(null)}>← Back</button><div><h2>{selected ? "Edit Quotation" : "New Quotation"}</h2><p>{form.quotation_number}</p></div><div /></div>
       <div className="q-form-grid">
