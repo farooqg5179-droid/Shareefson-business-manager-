@@ -20,6 +20,7 @@ const DEFAULT_THEME = {
   name: "Bizora Gold",
   foreground: "#171717",
   background: "#ffffff",
+  backgroundImageUrl: "",
   headerBackground: "#171717",
   headerText: "#ffffff",
   footerBackground: "#f6f3e8",
@@ -34,6 +35,25 @@ const DEFAULT_THEME = {
   quotationWatermarkType: "none",
   quotationWatermarkText: "SHAREEF SONS EVENTS ORGANIZER",
   quotationWatermarkOpacity: 10
+};
+
+const SHAREEF_SONS_CLASSIC_THEME = {
+  ...DEFAULT_THEME,
+  id: "shareef-sons-classic",
+  name: "Shareef Sons Classic",
+  foreground: "#171717",
+  background: "#ffffff",
+  backgroundImageUrl: "",
+  headerBackground: "#171717",
+  headerText: "#ffffff",
+  footerBackground: "#f7f3e7",
+  footerText: "#5e4a13",
+  headingColor: "#b8941f",
+  bodyTextColor: "#333333",
+  applyToMenuPoster: true,
+  applyToQuotation: false,
+  applyToInvoice: false,
+  quotationWatermarkType: "none"
 };
 
 const MENU = [
@@ -130,6 +150,46 @@ export default function BizoraDesignSettings({ session, onBack }) {
     setThemeDraft(theme);
   }
 
+  async function uploadThemeBackground(file) {
+    if (!file || !userId) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage("Please choose an image from your phone gallery.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setMessage("Background image must be 8MB or smaller.");
+      return;
+    }
+    setSaving(true);
+    setMessage("Uploading background...");
+    try {
+      const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = `${userId}/template-backgrounds/${Date.now()}-${crypto.randomUUID() || "image"}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("ss-logos")
+        .upload(path, file, { upsert: false, contentType: file.type });
+      if (uploadError) throw uploadError;
+      const { data: signed, error: signedError } = await supabase.storage.from("ss-logos")
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
+      if (signedError) throw signedError;
+      setThemeDraft(old => ({ ...old, backgroundImageUrl: signed.signedUrl, backgroundImagePath: path }));
+      setMessage("Background uploaded. Save the theme to keep this design.");
+    } catch (error) {
+      setMessage(error?.message || "Background upload failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function resetToShareefSonsTheme() {
+    const next = themes.map(theme => theme.id === SHAREEF_SONS_CLASSIC_THEME.id ? SHAREEF_SONS_CLASSIC_THEME : theme);
+    if (!next.some(theme => theme.id === SHAREEF_SONS_CLASSIC_THEME.id)) next.unshift(SHAREEF_SONS_CLASSIC_THEME);
+    setThemes(next);
+    setActiveThemeId(SHAREEF_SONS_CLASSIC_THEME.id);
+    setThemeDraft(SHAREEF_SONS_CLASSIC_THEME);
+    await persist(style, next, SHAREEF_SONS_CLASSIC_THEME.id);
+    setMessage("Shareef Sons Classic theme restored.");
+  }
+
   function saveTheme() {
     const next = themes.map(t => t.id === themeDraft.id ? themeDraft : t);
     setThemes(next);
@@ -194,6 +254,11 @@ export default function BizoraDesignSettings({ session, onBack }) {
           {themeDraft.quotationWatermarkType !== "none" && <label>Watermark Opacity ({themeDraft.quotationWatermarkOpacity ?? 10}%)<input type="range" min="3" max="25" value={themeDraft.quotationWatermarkOpacity ?? 10} onChange={e => updateTheme("quotationWatermarkOpacity",Number(e.target.value))} /></label>}
           <small>Watermark prints behind the quotation content on a white A4 page.</small>
         </div>
+        <div className="bizora-background-upload">
+          <div><strong>Template Background Image</strong><small>Choose a background saved in your phone Gallery. JPG, PNG or WEBP, up to 8MB.</small></div>
+          <label className="bizora-upload-button">Choose from Gallery<input type="file" accept="image/png,image/jpeg,image/webp,image/*" onChange={e => { const file = e.target.files?.[0]; uploadThemeBackground(file); e.target.value = ""; }} /></label>
+          {themeDraft.backgroundImageUrl && <div className="bizora-background-actions"><span>Background image selected</span><button type="button" className="bizora-secondary" onClick={() => updateTheme("backgroundImageUrl","")}>Remove Image</button></div>}
+        </div>
         <div className="bizora-theme-toolbar">
           <select value={activeThemeId} onChange={e => chooseTheme(e.target.value)}>{themes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <button className="bizora-secondary" onClick={newTheme}>+ Add New Theme</button>
@@ -210,12 +275,12 @@ export default function BizoraDesignSettings({ session, onBack }) {
           <label>Header Position<select value={themeDraft.headerPosition} onChange={e => updateTheme("headerPosition",e.target.value)}><option value="top">Top</option><option value="center">Centered</option></select></label>
           <label>Footer Position<select value={themeDraft.footerPosition} onChange={e => updateTheme("footerPosition",e.target.value)}><option value="bottom">Bottom</option><option value="center">Centered</option></select></label>
         </div>
-        <div className="bizora-theme-preview" style={{background:themeDraft.background,color:themeDraft.foreground}}>
+        <div className="bizora-theme-preview" style={{backgroundColor:themeDraft.background,color:themeDraft.foreground,backgroundImage:themeDraft.backgroundImageUrl ? `linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,.78)),url("${themeDraft.backgroundImageUrl}")` : "none",backgroundSize:"cover",backgroundPosition:"center"}}>
           <header style={{background:themeDraft.headerBackground,color:themeDraft.headerText}}>BUSINESS DOCUMENT HEADER</header>
           <h4 style={{color:themeDraft.headingColor}}>Document Heading</h4><p style={{color:themeDraft.bodyTextColor}}>Live preview of your template text and business details.</p>
           <footer style={{background:themeDraft.footerBackground,color:themeDraft.footerText}}>Footer • Terms & Conditions</footer>
         </div>
-        <button className="bizora-primary" disabled={saving} onClick={saveTheme}>{saving ? "Saving..." : "Save & Apply Theme"}</button>
+        <div className="bizora-theme-actions"><button className="bizora-primary" disabled={saving} onClick={saveTheme}>{saving ? "Saving..." : "Save & Apply Theme"}</button><button type="button" className="bizora-reset-theme" disabled={saving} onClick={resetToShareefSonsTheme}>↺ Reset to Shareef Sons Theme</button></div>
       </section>}
 
       {message && <p className="bizora-message">{message}</p>}
