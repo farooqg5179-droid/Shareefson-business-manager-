@@ -2479,7 +2479,7 @@ function pageTitle(page) {
     "invoice-form": "Invoice", "invoice-detail": "Invoice Details",
     "menu-templates": "Menu & Order Template Studio",
     payments: "Payments", expenses: "Expenses", notes: "Notes",
-    calendar: "Calendar", settings: "Settings"
+    calendar: "Calendar", settings: "Settings", "design-settings": "Design & Appearance"
   };
   return map[page] || "Business Dashboard";
 }
