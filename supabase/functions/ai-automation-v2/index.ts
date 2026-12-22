@@ -108,6 +108,9 @@ CRITICAL SIMPLE QUOTATION RULES:
 - Only ask one short clarification if the core request itself cannot be understood.
 Never invent missing dates, prices, phone numbers, or customer details. For create_booking, required fields are customer_name, event_type, event_date (YYYY-MM-DD), guests, and total_amount when the user supplied a price. venue, event_time, advance_amount, and notes are OPTIONAL: do not block a booking because these are missing; set omitted optional values to empty/null/0 as appropriate and list them as optional follow-up details. Only choose action "unknown" if a required field is genuinely missing.
 Search, prepare, briefing and analysis are read-only.
+For booking questions, use the supplied business records as the source of truth. Upcoming bookings are supplied first, followed by the most recent past bookings. If the user asks for today's, tomorrow's, this week's or upcoming bookings, filter by the requested date range and never include past events. If the user explicitly asks for previous/past bookings, search the past records. If the requested record is not in the supplied context, say that the available context does not contain it; do not fabricate a result.
+For customer and financial questions, distinguish invoices, recorded payments and expenses. Do not label revenue, cash received or profit interchangeably. Do not claim net profit unless all relevant income and expense sources are reconciled. State when the loaded records are only a partial recent sample.
+When information is ambiguous, ask only one focused clarification instead of guessing. Do not silently convert a draft/preview request into a saved record or send a message.
 Create, follow-up, notification and WhatsApp actions require admin confirmation.
 Never claim an action succeeded unless the server did it.
 JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","steps":[],"parameters":{}}
@@ -131,8 +134,10 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
     quotations: compact(context?.quotations, ["id", "customer_id", "quotation_number", "event_type", "event_date", "guests", "total", "status"], 8),
     payments: compact(context?.payments, ["id", "customer_id", "booking_id", "payment_type", "amount", "payment_date", "notes"], 10),
     expenses: compact(context?.expenses, ["id", "category", "amount", "expense_date", "notes"], 10),
-    menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
-    menuTemplates: (context?.menuTemplates || []).slice(0, 20).map((row: any) => ({ id: row.id, name: row.name, template_data: row.template_data })),
+    menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 12),
+    // Template payloads can contain large design JSON. The model only needs identifiers;
+    // the full template remains available server-side when preparing the quotation.
+    menuTemplates: (context?.menuTemplates || []).slice(0, 5).map((row: any) => ({ id: row.id, name: row.name })),
   };
 
   const send = async (userContext: any) => {
@@ -181,14 +186,15 @@ JSON shape: {"title":"","summary":"","action":"","confirmation_message":"","step
       quotations: [],
       payments: [],
       expenses: [],
-      menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 80),
-      menuTemplates: (context?.menuTemplates || []).slice(0, 20).map((row: any) => ({ id: row.id, name: row.name, template_data: row.template_data })),
+      menuPricing: compact(context?.menuPricing, ["item_name", "category", "price_per_unit", "price_unit"], 6),
+      menuTemplates: (context?.menuTemplates || []).slice(0, 3).map((row: any) => ({ id: row.id, name: row.name })),
     });
   }
 }
 
 async function loadContext(db: any, userId: string) {
-  const [customers, bookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates] =
+  const today = pakistanDate();
+  const [customers, upcomingBookings, recentBookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates] =
     await Promise.all([
       db.from("ss_customers")
         .select("id,name,phone,whatsapp_number,address,notes")
@@ -196,10 +202,20 @@ async function loadContext(db: any, userId: string) {
         .order("created_at", { ascending: false })
         .limit(100),
 
+      // Keep upcoming events first so the AI can answer current scheduling questions.
       db.from("ss_bookings")
         .select("id,customer_id,customer_name,event_type,event_date,event_time,venue,guests,total_amount,advance_amount,remaining_amount,status,notes")
         .eq("user_id", userId)
+        .gte("event_date", today)
         .order("event_date", { ascending: true })
+        .limit(100),
+
+      // Also retain the latest past events for explicit history questions.
+      db.from("ss_bookings")
+        .select("id,customer_id,customer_name,event_type,event_date,event_time,venue,guests,total_amount,advance_amount,remaining_amount,status,notes")
+        .eq("user_id", userId)
+        .lt("event_date", today)
+        .order("event_date", { ascending: false })
         .limit(100),
 
       db.from("ss_invoices")
@@ -239,9 +255,15 @@ async function loadContext(db: any, userId: string) {
         .limit(30),
     ]);
 
+  const results = [customers, upcomingBookings, recentBookings, invoices, quotations, payments, expenses, menuPricing, menuTemplates];
+  const failed = results.find((result: any) => result.error);
+  if (failed?.error) {
+    throw new Error("Business data could not be loaded safely: " + failed.error.message);
+  }
+
   return {
     customers: customers.data || [],
-    bookings: bookings.data || [],
+    bookings: [...(upcomingBookings.data || []), ...(recentBookings.data || [])],
     invoices: invoices.data || [],
     quotations: quotations.data || [],
     payments: payments.data || [],

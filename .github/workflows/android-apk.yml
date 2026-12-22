@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - improvements/bizora-complete-update
 
 jobs:
   build-apk:
@@ -54,6 +55,10 @@ jobs:
               p.write_text(t, encoding="utf-8")
           print("Android notification and exact-alarm permissions configured.")
           PY
+
+      - name: Prepare Bizora app icon
+        run: |
+          npx --yes sharp-cli -i assets/bizora-icon.svg -o assets/icon.png resize 1024 1024
 
       - name: Generate Android App Icon
         run: |

@@ -42,3 +42,18 @@
   .q-view-actions button{flex:0 0 auto;min-width:125px}
   .q-a4-sheet{width:794px}
 }
+
+/* Keep the quotation watermark centered inside the A4 page, not the browser viewport. */
+.q-a4-paper{position:relative;min-height:1027px;overflow:hidden;isolation:isolate}
+.q-a4-paper>.q-watermark{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:0;pointer-events:none}
+.q-a4-paper>.q-watermark-logo img{display:block;width:auto;height:auto;max-width:58%;max-height:36%;object-fit:contain;object-position:center}
+.q-a4-paper>.q-watermark-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;transform:rotate(-32deg);text-align:center}
+.q-a4-paper>.q-a4-brand,.q-a4-paper>.q-a4-title,.q-a4-paper>.q-a4-meta,.q-a4-paper>.q-a4-table,.q-a4-paper>.q-a4-totals,.q-a4-paper>.q-a4-notes,.q-a4-paper>.q-a4-signs{position:relative;z-index:1}
+@media print{
+  .q-watermark{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+  .q-watermark-logo img{width:auto!important;height:auto!important;max-width:58%!important;max-height:36%!important;object-fit:contain!important;object-position:center!important}
+}
+
+
+.q-feedback{position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);width:min(92vw,520px);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;border:1px solid #d8e5d9;border-radius:13px;background:#f2faf3;color:#245c35;box-shadow:0 12px 32px rgba(20,40,25,.16);font-size:13px;line-height:1.45}
+.q-feedback button{flex:0 0 28px;width:28px;height:28px;border:0;border-radius:8px;background:#e1f0e3;color:#245c35;font-size:20px}

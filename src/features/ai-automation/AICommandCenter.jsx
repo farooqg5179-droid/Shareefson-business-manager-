@@ -135,8 +135,10 @@ function AIQuotationPoster({ data, session }) {
 export default function AICommandCenter({ session }) {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState(null);
+  // Keep conversation history isolated per signed-in account on shared devices.
+  const historyStorageKey = `ss_ai_chat_history_v1_${session?.user?.id || "guest"}`;
   const [chatHistory, setChatHistory] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("ss_ai_chat_history_v1") || "[]"); } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(historyStorageKey) || "[]"); } catch { return []; }
   });
   const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -147,8 +149,8 @@ export default function AICommandCenter({ session }) {
   const chunksRef = useRef([]);
 
   useEffect(() => {
-    try { localStorage.setItem("ss_ai_chat_history_v1", JSON.stringify(chatHistory.slice(-60))); } catch {}
-  }, [chatHistory]);
+    try { localStorage.setItem(historyStorageKey, JSON.stringify(chatHistory.slice(-60))); } catch {}
+  }, [chatHistory, historyStorageKey]);
 
   useEffect(() => {
     return () => {
@@ -313,10 +315,11 @@ export default function AICommandCenter({ session }) {
     <section className="ai-command-center">
       <div className="ai-command-header">
         <div>
-          <span className="ai-command-badge">AI AUTOMATION + VOICE</span>
-          <h2>AI Command Center</h2>
-          <p>Type or speak: customers, bookings, invoices, quotations, finance and business actions.</p>
+          <span className="ai-command-badge">BIZORA INTELLIGENCE</span>
+          <h2>AI Business Assistant</h2>
+          <p>Your business co-pilot for customers, bookings, quotations, invoices and financial insights. Review every important action before it runs.</p>
         </div>
+        <button type="button" className="ai-header-clear" onClick={() => { setChatHistory([]); setResult(null); setError(""); }} disabled={loading || confirming} aria-label="Clear conversation">Clear chat</button>
       </div>
 
       <div className="ai-chat-history" aria-live="polite">
@@ -326,6 +329,17 @@ export default function AICommandCenter({ session }) {
             <p>{turn.text}</p>
           </div>
         ))}
+      </div>
+
+      <div className="ai-quick-prompts" aria-label="Quick AI commands">
+        <span>TRY A COMMAND</span>
+        <div>
+          <button type="button" onClick={() => setMessage("Aaj ki daily business briefing do.")}>Daily briefing</button>
+          <button type="button" onClick={() => setMessage("Meri upcoming bookings list karo.")}>Upcoming bookings</button>
+          <button type="button" onClick={() => setMessage("Pending invoices aur customer balances summarize karo.")}>Pending balances</button>
+          <button type="button" onClick={() => setMessage("Is month ki income, recorded payments aur expenses ka summary do. Profit ka claim tabhi karna jab records fully reconcile hon.")}>Financial summary</button>
+          <button type="button" onClick={() => setMessage("100 guests ke liye menu quotation prepare karo. Saved menu rates use karna, prices invent mat karna.")}>Prepare quotation</button>
+        </div>
       </div>
 
       <textarea

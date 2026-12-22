@@ -35,6 +35,7 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
   const [savedMenu, setSavedMenu] = useState([]);
   const [selectedSavedMenu, setSelectedSavedMenu] = useState("");
   const [customService, setCustomService] = useState("");
+  const [designTheme, setDesignTheme] = useState(null);
   const userId = session?.user?.id;
 
   const load = useCallback(async () => {
@@ -49,6 +50,21 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
     setLoading(false);
   }, [userId]);
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    let alive = true;
+    async function loadDesignTheme() {
+      if (!userId) return;
+      const { data } = await supabase.from("ss_design_settings")
+        .select("template_themes,active_theme_id").eq("user_id", userId).maybeSingle();
+      if (!alive || !data) return;
+      const themes = Array.isArray(data.template_themes) ? data.template_themes : [];
+      const selected = themes.find(theme => theme.id === data.active_theme_id) || themes[0];
+      if (selected) setDesignTheme(selected.applyToMenuPoster === false ? null : selected);
+    }
+    loadDesignTheme();
+    return () => { alive = false; };
+  }, [userId]);
 
   const perHeadTotal = useMemo(() => Number(form?.per_head_price || 0) * Number(form?.minimum_guests || 0), [form]);
   function update(key, value) { setForm(old => ({ ...old, [key]: value })); }
@@ -200,19 +216,19 @@ export default function MenuTemplateStudio({ businessProfile = {}, session }) {
         {message && <p className="form-message">{message}</p>}
       </form>
       <section className="ss-preview-wrap"><div className="ss-preview-toolbar"><b>Live Poster Preview</b><span>Luxury Gold Edition</span></div>
-        <article id="ss-menu-package-poster" className={`ss-package-poster theme-${form.theme || "gold"}`}>
-          <div className="ss-poster-frame">
-            <div className="ss-poster-brand">{businessProfile.logo_url || form.logo_url ? <img className="ss-poster-logo-clean" src={businessProfile.logo_url || form.logo_url} alt="Shareef Sons logo"/> : <div className="ss-poster-monogram">SS</div>}<div><b>{businessProfile.business_name || "SHAREEF SONS"}</b><small>EVENTS ORGANIZER</small></div></div>
+        <article id="ss-menu-package-poster" className={`ss-package-poster theme-${form.theme || "gold"}`} style={designTheme ? { backgroundColor: designTheme.background, backgroundImage: designTheme.backgroundImageUrl ? `linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.72)),url("${designTheme.backgroundImageUrl}")` : undefined, backgroundSize: "cover", backgroundPosition: "center", color: designTheme.foreground } : undefined}>
+          <div className="ss-poster-frame" style={designTheme ? { backgroundColor: designTheme.background, backgroundImage: designTheme.backgroundImageUrl ? `linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.72)),url("${designTheme.backgroundImageUrl}")` : undefined, backgroundSize: "cover", backgroundPosition: "center", color: designTheme.foreground } : undefined}>
+            <div className="ss-poster-brand">{businessProfile.logo_url || form.logo_url ? <img className="ss-poster-logo-clean" src={businessProfile.logo_url || form.logo_url} alt="Shareef Sons logo"/> : <div className="ss-poster-monogram">SS</div>}<div><b style={designTheme ? { color: designTheme.headingColor } : undefined}>{businessProfile.business_name || "SHAREEF SONS"}</b><small style={designTheme ? { color: designTheme.bodyTextColor } : undefined}>EVENTS ORGANIZER</small></div></div>
             <div className="ss-poster-rule"/>
-            <div className="ss-poster-ribbon">{form.badge || "SPECIAL OFFER"}</div>
-            <h1>{form.headline || form.name}</h1><p className="ss-poster-subtitle">{form.subheadline}</p>
+            <div className="ss-poster-ribbon" style={designTheme ? { borderColor: designTheme.headingColor, color: designTheme.headingColor } : undefined}>{form.badge || "SPECIAL OFFER"}</div>
+            <h1 style={designTheme ? { color: designTheme.headingColor } : undefined}>{form.headline || form.name}</h1><p className="ss-poster-subtitle" style={designTheme ? { color: designTheme.bodyTextColor } : undefined}>{form.subheadline}</p>
             {(form.per_head_price || form.package_price) && <div className="ss-poster-price">{form.per_head_price ? <><strong>{money(form.per_head_price)}</strong><span>PER HEAD</span></> : <><strong>{money(form.package_price)}</strong><span>COMPLETE PACKAGE</span></>}</div>}
             {form.minimum_guests && <div className="ss-poster-minimum">MINIMUM {Number(form.minimum_guests).toLocaleString("en-PK")} GUESTS</div>}
-            <div className="ss-poster-menu">{form.menu_sections.filter(s => s.items.some(i => i.name.trim())).map(section => <section key={section.id}><h3>{section.title}</h3><div className="ss-poster-menu-items">{section.items.filter(i => i.name.trim()).map(item => <div key={item.id}><b>{item.name}</b>{item.detail && <small>{item.detail}</small>}</div>)}</div></section>)}</div>
-            {form.inclusions.length > 0 && <div className="ss-poster-inclusions"><h3>PACKAGE INCLUDES</h3><div>{form.inclusions.map(item => <span key={item}>✦ {item}</span>)}</div></div>}
-            {form.footer && <p className="ss-poster-footer">{form.footer}</p>}
-            <div className="ss-poster-contact">{businessProfile.phone || "0311-7400125"}　|　{businessProfile.whatsapp_number || "0306-7095007"}</div>
-            <small className="ss-poster-terms">{form.terms}</small>
+            <div className="ss-poster-menu">{form.menu_sections.filter(s => s.items.some(i => i.name.trim())).map(section => <section key={section.id}><h3 style={designTheme ? { color: designTheme.headingColor } : undefined}>{section.title}</h3><div className="ss-poster-menu-items">{section.items.filter(i => i.name.trim()).map(item => <div key={item.id}><b>{item.name}</b>{item.detail && <small>{item.detail}</small>}</div>)}</div></section>)}</div>
+            {form.inclusions.length > 0 && <div className="ss-poster-inclusions"><h3 style={designTheme ? { color: designTheme.headingColor } : undefined}>PACKAGE INCLUDES</h3><div>{form.inclusions.map(item => <span key={item}>✦ {item}</span>)}</div></div>}
+            {form.footer && <p className="ss-poster-footer" style={designTheme ? { color: designTheme.headingColor, textAlign: designTheme.footerPosition === "center" ? "center" : "left" } : undefined}>{form.footer}</p>}
+            <div className="ss-poster-contact" style={designTheme ? { color: designTheme.bodyTextColor } : undefined}>{businessProfile.phone || "0311-7400125"}　|　{businessProfile.whatsapp_number || "0306-7095007"}</div>
+            <small className="ss-poster-terms" style={designTheme ? { color: designTheme.bodyTextColor } : undefined}>{form.terms}</small>
           </div>
         </article>
       </section>

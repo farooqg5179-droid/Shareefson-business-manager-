@@ -7,12 +7,15 @@ import AICommandCenter from "./features/ai-automation/AICommandCenter";
 import MenuPricingManager from "./features/menu-pricing/MenuPricingManager";
 import MenuTemplateStudio from "./features/menu-templates/MenuTemplateStudio";
 import WhatsAppIntegration from "./features/whatsapp/WhatsAppIntegration";
+import BizoraDesignSettings from "./features/design-settings/BizoraDesignSettings";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Media } from "@capacitor-community/media";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { Printer } from "@capgo/capacitor-printer";
 
 const REMINDER_CHANNEL_ID = "shareef-son-booking-reminders-v3";
@@ -361,6 +364,7 @@ function App() {
 
   const [isSignup, setIsSignup] = useState(false);
   const [name, setName] = useState("");
+  const [signupBusinessName, setSignupBusinessName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -429,7 +433,7 @@ function App() {
   const [globalSearch, setGlobalSearch] = useState("");
   const [fileUploading, setFileUploading] = useState(false);
   const [fileMessage, setFileMessage] = useState("");
-  const [businessName, setBusinessName] = useState("Shareef Sons Events Organizer");
+  const [businessName, setBusinessName] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [address, setAddress] = useState("");
@@ -661,7 +665,7 @@ function App() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim() } }
+          options: { data: { full_name: name.trim(), business_name: signupBusinessName.trim() } }
         });
 
         if (error) throw error;
@@ -711,12 +715,26 @@ function App() {
       .maybeSingle();
 
     if (data) {
-      setBusinessName(data.business_name || "Shareef Sons Events Organizer");
+      setBusinessName(data.business_name || "My Business");
       setPhone(data.phone || "");
       setWhatsapp(data.whatsapp_number || "");
       setAddress(data.address || "");
       setLogoPreview(data.logo_url || "");
       setSignaturePreview(data.signature_url || "");
+    } else {
+      const suggestedName = session.user.user_metadata?.business_name?.trim() || "My Business";
+      const { data: createdProfile, error } = await supabase.from("ss_business_profiles").upsert({
+        user_id: session.user.id,
+        business_name: suggestedName
+      }, { onConflict: "user_id" }).select("*").single();
+      if (!error && createdProfile) {
+        setBusinessName(createdProfile.business_name || suggestedName);
+        setPhone(createdProfile.phone || "");
+        setWhatsapp(createdProfile.whatsapp_number || "");
+        setAddress(createdProfile.address || "");
+        setLogoPreview(createdProfile.logo_url || "");
+        setSignaturePreview(createdProfile.signature_url || "");
+      }
     }
   }
 
@@ -1624,8 +1642,9 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <p className="eyebrow">SHAREEF SONS</p>
-          <h1>Supabase Connection Missing</h1>
+          <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
+          <p className="auth-product-name">Smart Business Management</p>
+          <h2>Connection unavailable</h2>
           <p className="auth-subtitle">The app could not connect to Supabase. The screen is protected from the startup crash, but the Supabase configuration must be available in the Android build before Login and Signup can work.</p>
           <p className="auth-error">Do not put your Supabase secret/service-role key here. Use the publishable/anon key for the app.</p>
         </div>
@@ -1637,9 +1656,9 @@ function App() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <p className="eyebrow">SHAREEF SONS</p>
-          <h1>Events Organizer</h1>
-          <p className="auth-subtitle">Business management system for customers, bookings, invoices and payments.</p>
+          <img className="auth-brand-logo" src="/bizora-icon.svg" alt="Bizora app logo" />
+          <p className="auth-product-name">Smart Business Management</p>
+          <p className="auth-subtitle">{isSignup ? "Create your account and register your business workspace." : "Sign in to your own secure business workspace."}</p>
 
           <div className="auth-tabs">
             <button className={!isSignup ? "active" : ""} onClick={() => setIsSignup(false)}>Login</button>
@@ -1648,7 +1667,10 @@ function App() {
 
           <form onSubmit={handleAuth}>
             {isSignup && (
-              <input placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required />
+              <>
+                <input placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required />
+                <input placeholder="Your company / business name" value={signupBusinessName} onChange={e => setSignupBusinessName(e.target.value)} required />
+              </>
             )}
             <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
             <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} />
@@ -1670,7 +1692,7 @@ function App() {
       <div className="dashboard">
         {notificationMessage && <div className="notification-banner" onClick={() => setNotificationMessage("")}>🔔 {notificationMessage}<span>×</span></div>}
         <div className="welcome-card">
-          <p>SHAREEF SONS</p><h2>{businessName}</h2><span>Business overview & daily operations</span>
+          <h2>{businessName || "Welcome"}</h2><span>{session?.user?.user_metadata?.full_name ? `Welcome, ${session.user.user_metadata.full_name}` : "Your business overview & daily operations"}</span>
         </div>
         <div className="dashboard-report-card">
           <div className="dashboard-report-head">
@@ -2076,6 +2098,33 @@ function App() {
     }
   }
 
+  async function shareInvoiceOnWhatsApp() {
+    try {
+      if (!selectedInvoice) return;
+      const canvas = await buildInvoiceCanvas();
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Invoice image could not be created.")), "image/jpeg", 0.95));
+      const fileName = `invoice-${String(selectedInvoice.invoice_number || "invoice").replace(/[^a-zA-Z0-9_-]/g, "-")}.jpg`;
+      const message = `Invoice: ${selectedInvoice.invoice_number || "Invoice"}\nCustomer: ${selectedInvoice.customer_name || selectedInvoice.ss_customers?.name || "Customer"}\nTotal: ${money(selectedInvoice.total_amount)}\nBalance Due: ${money(selectedInvoice.remaining_amount)}`;
+      if (Capacitor.isNativePlatform()) {
+        const base64 = canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+        const written = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache, recursive: true });
+        await Share.share({ title: `Invoice ${selectedInvoice.invoice_number || ""}`, text: message, files: [written.uri], dialogTitle: "Send invoice image" });
+      } else {
+        const file = new File([blob], fileName, { type: "image/jpeg" });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          await navigator.share({ title: `Invoice ${selectedInvoice.invoice_number || ""}`, text: message, files: [file] });
+        } else {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a"); link.href = url; link.download = fileName; link.click();
+          URL.revokeObjectURL(url);
+          alert("Invoice image download ho gayi. Ab WhatsApp chat mein image attachment ke taur par bhej dein.");
+        }
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") alert(e?.message || "Invoice image WhatsApp par share nahi ho saki.");
+    }
+  }
+
   async function printInvoice() {
     try {
       const canvas = await buildInvoiceCanvas();
@@ -2190,6 +2239,7 @@ function App() {
           <button className="secondary-button" onClick={printInvoice}>🖨 Print A4</button>
           <button className="secondary-button" onClick={saveInvoicePdf}>📄 Save A4 PDF</button>
           <button className="secondary-button" onClick={saveInvoiceToGallery}>↓ Save Image</button>
+          <button className="secondary-button" onClick={shareInvoiceOnWhatsApp}>WhatsApp Image</button>
           <button className="danger-button" onClick={() => deleteInvoice(selectedInvoice)}>Delete</button>
         </div>
       </div>
@@ -2295,78 +2345,85 @@ function App() {
     </div>;
   }
 
+  const settingsItems = [
+    ["settings-whatsapp", "WhatsApp Integration", "Connect and manage your business WhatsApp account", "◉"],
+    ["settings-design", "Design & Appearance", "Custom fields, colors and document themes", "✦"],
+    ["settings-menu-pricing", "Menu & Pricing", "Food menu, packages and service rates", "▤"],
+    ["settings-menu-templates", "Menu & Order Template Studio", "Create and manage branded menu templates", "▧"],
+    ["settings-account", "Account & Security", "Sign out and account access", "⌑"],
+    ["settings-business-profile", "Business Profile", "Business name, phone, WhatsApp and address", "⌂"],
+    ["settings-invoice-branding", "Invoice Branding", "Business logo and digital signature", "✧"],
+    ["settings-notifications", "Notifications & Reminders", "Booking alerts and Android reminders", "♧"],
+    ["settings-delete-account", "Delete Account", "Permanently delete your account and connected data", "⌫"]
+  ];
+
   function renderSettings() {
-    const sections = [
-      { key: "customers", title: "Customer Fields" },
-      { key: "bookings", title: "Booking Fields" },
-      { key: "invoices", title: "Invoice Fields" }
-    ];
-    return <div className="dashboard">
+    return <div className="dashboard settings-hub">
       <PageHeader title="Settings" action={<button className="secondary-button" onClick={() => setCurrentPage("home")}>← Back</button>} />
-      <WhatsAppIntegration session={session} />
-      <div className="form-card menu-pricing-settings-link"><h2>Menu & Pricing</h2><p>Food menu, per-kg rates, serving quantity, lights, stage aur doosri services ke rates manage karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("menu-pricing")}>Open Menu & Pricing</button></div>
-      <div className="form-card menu-pricing-settings-link"><h2>Menu & Order Template Studio</h2><p>Shareef Sons logo ke sath branded menu templates banayein, menu details customize karein aur order summary PDF mein export karein.</p><button type="button" className="gold-button wide" onClick={() => setCurrentPage("menu-templates")}>Open Template Studio</button></div>
-      <div className="form-card settings-signout-card">
-        <h2>Account & Security</h2>
-        <p>Sign out of your account on this device.</p>
-        <button type="button" className="danger-button settings-signout-button" onClick={async () => {
-          if (!window.confirm("Are you sure you want to sign out?")) return;
-          const { error } = await supabase.auth.signOut();
-          if (error) window.alert(error.message || "Sign out failed. Please try again.");
-        }}>Sign Out</button>
-      </div>
-
-      <form className="form-card profile-form" onSubmit={saveBusinessProfile}>
-        <h2>Business Profile</h2>
-        <label>Business Name</label><input value={businessName} onChange={e => setBusinessName(e.target.value)} />
-        <label>Phone</label><input value={phone} onChange={e => setPhone(e.target.value)} />
-        <label>WhatsApp</label><input value={whatsapp} onChange={e => setWhatsapp(e.target.value)} />
-        <label>Address</label><textarea rows="3" value={address} onChange={e => setAddress(e.target.value)} />
-        {profileMessage && <p className="form-message">{profileMessage}</p>}
-        <button className="gold-button wide" disabled={profileSaving}>{profileSaving ? "Saving..." : "Save Business Profile"}</button>
-      </form>
-
-      <div className="customization-card branding-card">
-        <div className="section-heading"><div><h2>Invoice Branding</h2><p>Upload your logo and digital signature. They automatically appear on A4 invoices.</p></div></div>
-        <div className="two-col">
-          <div className="upload-placeholder">
-            <div className="upload-icon">🖼️</div><h3>Business Logo</h3><p>PNG/JPG, maximum 5MB.</p>
-            {logoPreview && <><img src={logoPreview} className="settings-image" alt="Business logo" /><ImageActions url={logoPreview} label="Business Logo" /></>}
-            <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/jpg" hidden onChange={e => { const f=e.target.files?.[0]; if(f) uploadPrivateImage(f,"logo"); e.target.value=""; }} />
-            <button type="button" className="gold-button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}>{logoUploading ? "Uploading..." : logoPreview ? "Change Logo" : "Upload Logo"}</button>
-            {logoMessage && <p className="form-message">{logoMessage}</p>}
-          </div>
-          <div className="upload-placeholder">
-            <div className="upload-icon">✍️</div><h3>Digital Signature</h3><p>PNG/JPG, maximum 5MB. White background is removed automatically.</p>
-            {signaturePreview && <><img src={signaturePreview} className="settings-signature" alt="Digital signature" /><ImageActions url={signaturePreview} label="Signature" /></>}
-            <input ref={signatureInputRef} type="file" accept="image/png,image/jpeg,image/jpg" hidden onChange={e => { const f=e.target.files?.[0]; if(f) uploadPrivateImage(f,"signature"); e.target.value=""; }} />
-            <button type="button" className="gold-button" onClick={() => signatureInputRef.current?.click()} disabled={signatureUploading}>{signatureUploading ? "Uploading..." : signaturePreview ? "Change Signature" : "Upload Signature"}</button>
-            {signatureMessage && <p className="form-message">{signatureMessage}</p>}
-          </div>
-        </div>
-      </div>
-
-      <div className="customization-card notification-card">
-        <div className="section-heading">
-          <div>
-            <h2>🔔 Notifications & Reminders</h2>
-            <p>Booking reminders use Android notifications and scheduled alarms.</p>
-          </div>
-        </div>
-        <div className="button-row">
-          <button type="button" className="gold-button" onClick={requestReminderPermission}>
-            Enable Notifications
+      <div className="settings-hub-intro"><span className="settings-hub-mark">B</span><div><strong>Workspace Settings</strong><p>Choose a section to open its full page.</p></div></div>
+      <div className="settings-page-list">
+        {settingsItems.map(([id, title, description, icon]) => (
+          <button type="button" className={id === "settings-delete-account" ? "settings-page-link danger-link" : "settings-page-link"} key={id} onClick={() => setCurrentPage(id)}>
+            <span className="settings-page-icon" aria-hidden="true">{icon}</span>
+            <span className="settings-page-copy"><strong>{title}</strong><small>{description}</small></span>
+            <span className="settings-page-arrow" aria-hidden="true">›</span>
           </button>
-          <button type="button" className="secondary-button" onClick={testBookingNotification}>
-            Test Notification (10 sec)
-          </button>
-        </div>
-        {notificationMessage && <p className="form-message">{notificationMessage}</p>}
-        <small className="field-hint">Android mein Notifications aur Alarms & reminders dono allow hone chahiye. Test button se pehle system check ho jayega.</small>
+        ))}
       </div>
-
-      <div className="danger-zone"><h3>Delete Account</h3><p>This permanently deletes your account and the Shareef Sons business data connected to it.</p><button className="danger-button" onClick={handleDeleteAccount}>Delete Account</button></div>
     </div>;
+  }
+
+  function renderSettingsSubpage() {
+    const back = <button className="secondary-button" onClick={() => setCurrentPage("settings")}>← Settings</button>;
+    switch (currentPage) {
+      case "settings-whatsapp":
+        return <div className="dashboard settings-detail-page"><PageHeader title="WhatsApp Integration" action={back} /><WhatsAppIntegration session={session} /></div>;
+      case "settings-design":
+        return <div className="dashboard settings-detail-page"><BizoraDesignSettings session={session} onBack={() => setCurrentPage("settings")} /></div>;
+      case "settings-menu-pricing":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Menu & Pricing" action={back} /><MenuPricingManager /></div>;
+      case "settings-menu-templates":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Menu & Order Template Studio" action={back} /><MenuTemplateStudio businessProfile={{ business_name: businessName, phone, whatsapp_number: whatsapp, address, logo_url: logoPreview }} session={session} /></div>;
+      case "settings-account":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Account & Security" action={back} /><div className="form-card settings-signout-card"><h2>Account & Security</h2><p>Sign out of your Bizora account on this device.</p><button type="button" className="danger-button settings-signout-button" onClick={async () => { if (!window.confirm("Are you sure you want to sign out?")) return; const { error } = await supabase.auth.signOut(); if (error) window.alert(error.message || "Sign out failed. Please try again."); }}>Sign Out</button></div></div>;
+      case "settings-business-profile":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Business Profile" action={back} /><form className="form-card profile-form" onSubmit={saveBusinessProfile}>
+          <h2>Business Profile</h2><label>Business Name</label><input value={businessName} onChange={e => setBusinessName(e.target.value)} />
+          <label>Phone</label><input value={phone} onChange={e => setPhone(e.target.value)} />
+          <label>WhatsApp</label><input value={whatsapp} onChange={e => setWhatsapp(e.target.value)} />
+          <label>Address</label><textarea rows="3" value={address} onChange={e => setAddress(e.target.value)} />
+          {profileMessage && <p className="form-message">{profileMessage}</p>}
+          <button className="gold-button wide" disabled={profileSaving}>{profileSaving ? "Saving..." : "Save Business Profile"}</button>
+        </form></div>;
+      case "settings-invoice-branding":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Invoice Branding" action={back} /><div className="customization-card branding-card">
+          <div className="section-heading"><div><h2>Invoice Branding</h2><p>Upload your logo and digital signature. They appear on A4 invoices.</p></div></div>
+          <div className="two-col">
+            <div className="upload-placeholder"><div className="upload-icon">🖼️</div><h3>Business Logo</h3><p>PNG/JPG, maximum 5MB.</p>
+              {logoPreview && <><img src={logoPreview} className="settings-image" alt="Business logo" /><ImageActions url={logoPreview} label="Business Logo" /></>}
+              <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/jpg" hidden onChange={e => { const file=e.target.files?.[0]; if(file) uploadPrivateImage(file,"logo"); e.target.value=""; }} />
+              <button type="button" className="gold-button" onClick={() => logoInputRef.current?.click()} disabled={logoUploading}>{logoUploading ? "Uploading..." : logoPreview ? "Change Logo" : "Upload Logo"}</button>
+              {logoMessage && <p className="form-message">{logoMessage}</p>}
+            </div>
+            <div className="upload-placeholder"><div className="upload-icon">✍️</div><h3>Digital Signature</h3><p>PNG/JPG, maximum 5MB. White background is removed automatically.</p>
+              {signaturePreview && <><img src={signaturePreview} className="settings-signature" alt="Digital signature" /><ImageActions url={signaturePreview} label="Digital Signature" /></>}
+              <input ref={signatureInputRef} type="file" accept="image/png,image/jpeg,image/jpg" hidden onChange={e => { const file=e.target.files?.[0]; if(file) uploadPrivateImage(file,"signature"); e.target.value=""; }} />
+              <button type="button" className="gold-button" onClick={() => signatureInputRef.current?.click()} disabled={signatureUploading}>{signatureUploading ? "Uploading..." : signaturePreview ? "Change Signature" : "Upload Signature"}</button>
+              {signatureMessage && <p className="form-message">{signatureMessage}</p>}
+            </div>
+          </div>
+        </div></div>;
+      case "settings-notifications":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Notifications & Reminders" action={back} /><div className="customization-card notification-card">
+          <div className="section-heading"><div><h2>Booking Notifications</h2><p>Manage Android booking reminders and test notifications.</p></div></div>
+          <div className="button-row"><button type="button" className="gold-button" onClick={requestReminderPermission}>Enable Notifications</button><button type="button" className="secondary-button" onClick={testBookingNotification}>Test Notification (10 sec)</button></div>
+          {notificationMessage && <p className="form-message">{notificationMessage}</p>}
+          <small className="field-hint">Android mein Notifications aur Alarms & reminders dono allow hone chahiye.</small>
+        </div></div>;
+      case "settings-delete-account":
+        return <div className="dashboard settings-detail-page"><PageHeader title="Delete Account" action={back} /><div className="danger-zone"><h3>Delete Account</h3><p>This permanently deletes your account and the business data connected to it. This action cannot be undone.</p><button className="danger-button" onClick={handleDeleteAccount}>Delete Account</button></div></div>;
+      default: return renderSettings();
+    }
   }
 
   function renderPage() {
@@ -2387,7 +2444,9 @@ function App() {
       case "expenses": return renderExpenses();
       case "notes": return renderNotes();
       case "calendar": return renderCalendar();
+      case "design-settings": return <div className="dashboard"><BizoraDesignSettings session={session} onBack={() => setCurrentPage("settings")} /></div>;
       case "settings": return renderSettings();
+      case "settings-whatsapp": case "settings-design": case "settings-menu-pricing": case "settings-menu-templates": case "settings-account": case "settings-business-profile": case "settings-invoice-branding": case "settings-notifications": case "settings-delete-account": return renderSettingsSubpage();
       default: return renderHome();
     }
   }
@@ -2395,7 +2454,7 @@ function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-title"><p className="eyebrow">SHAREEF SONS</p><h1>{currentPage === "home" ? "Business Dashboard" : pageTitle(currentPage)}</h1></div>
+        <div className="topbar-title"><p className="eyebrow">{businessName || "BUSINESS WORKSPACE"}</p><h1>{currentPage === "home" ? "Business Dashboard" : pageTitle(currentPage)}</h1><small className="account-owner-name">{session?.user?.user_metadata?.full_name || session?.user?.email || ""}</small></div>
         <div className="global-search-wrap">
           <input className="global-search" value={globalSearch} onChange={e=>setGlobalSearch(e.target.value)} placeholder="Search customers, bookings, invoices..." autoComplete="off" />
           {globalSearch.trim() && <div className="global-search-results">{globalResults.length ? globalResults.map((r,i)=><button key={`${r.type}-${i}`} type="button" onClick={()=>{ if(r.page==="customer-detail") setSelectedCustomer(r.data); if(r.page==="booking-detail") setSelectedBooking(r.data); if(r.page==="invoice-detail") setSelectedInvoice(r.data); setCurrentPage(r.page); setGlobalSearch(""); }}><strong>{r.title}</strong><span>{r.type} • {r.sub}</span></button>) : <div className="search-empty">No matching records found.</div>}</div>}
@@ -2403,14 +2462,16 @@ function App() {
         <button className="more-toggle" onClick={() => setMoreOpen(v => !v)} aria-label="Open menu">☰</button>
       </header>
 
-      {renderPage()}
+      <main className={`app-page-shell page-view-${String(currentPage).replace(/[^a-z0-9-]/gi, "-")}`} key={currentPage}>
+        {renderPage()}
+      </main>
 
       <nav className="bottom-nav">
         <button className={currentPage === "home" ? "active" : ""} onClick={() => setCurrentPage("home")}>⌂<span>Home</span></button>
         <button className={currentPage.startsWith("customer") ? "active" : ""} onClick={() => setCurrentPage("customers")}>♙<span>Customers</span></button>
         <button className={currentPage.startsWith("booking") ? "active" : ""} onClick={() => setCurrentPage("bookings")}>▣<span>Bookings</span></button>
         <button className={currentPage.startsWith("invoice") ? "active" : ""} onClick={() => setCurrentPage("invoices")}>▤<span>Invoices</span></button>
-        <button className={["payments", "expenses", "notes", "calendar", "settings"].includes(currentPage) ? "active" : ""} onClick={() => setMoreOpen(true)}>☰<span>More</span></button>
+        <button className={["payments", "expenses", "notes", "calendar"].includes(currentPage) || currentPage.startsWith("settings") ? "active" : ""} onClick={() => setMoreOpen(true)}>☰<span>More</span></button>
       </nav>
 
       {moreOpen && <div className="side-menu-backdrop" onClick={() => setMoreOpen(false)}></div>}
@@ -2458,7 +2519,10 @@ function pageTitle(page) {
     "invoice-form": "Invoice", "invoice-detail": "Invoice Details",
     "menu-templates": "Menu & Order Template Studio",
     payments: "Payments", expenses: "Expenses", notes: "Notes",
-    calendar: "Calendar", settings: "Settings"
+    "settings-whatsapp": "WhatsApp Integration", "settings-design": "Design & Appearance", "settings-menu-pricing": "Menu & Pricing",
+    "settings-menu-templates": "Menu & Order Template Studio", "settings-account": "Account & Security", "settings-business-profile": "Business Profile",
+    "settings-invoice-branding": "Invoice Branding", "settings-notifications": "Notifications & Reminders", "settings-delete-account": "Delete Account",
+    calendar: "Calendar", settings: "Settings", "design-settings": "Design & Appearance"
   };
   return map[page] || "Business Dashboard";
 }

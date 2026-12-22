@@ -49,6 +49,43 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [viewQuotation, setViewQuotation] = useState(null);
   const [gallerySaving, setGallerySaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
+
+  const [designTheme, setDesignTheme] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    async function loadDesignTheme() {
+      const userId = session?.user?.id;
+      if (!userId) return;
+      const { data } = await supabase.from("ss_design_settings")
+        .select("template_themes,active_theme_id").eq("user_id", userId).maybeSingle();
+      if (!alive || !data) return;
+      const themes = Array.isArray(data.template_themes) ? data.template_themes : [];
+      const active = themes.find(item => item.id === data.active_theme_id) || themes[0];
+      if (active) setDesignTheme(active);
+    }
+    loadDesignTheme();
+    return () => { alive = false; };
+  }, [session?.user?.id]);
+
+  const themeColor = (key, fallback) => {
+    const value = designTheme?.applyToQuotation === true ? designTheme?.[key] : undefined;
+    return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+  };
+
+  function quotationWatermarkMarkup(q) {
+    const type = designTheme?.quotationWatermarkType || "none";
+    const opacity = Math.min(0.25, Math.max(0.03, Number(designTheme?.quotationWatermarkOpacity ?? 10) / 100));
+    if (type === "logo") {
+      const logoUrl = q.business_logo_url_snapshot || businessProfile.logo_url || "";
+      return logoUrl ? `<div class="q-watermark q-watermark-logo"><img src="${escapeAttr(logoUrl)}" style="opacity:${opacity}" alt=""></div>` : "";
+    }
+    if (type === "text") {
+      const text = designTheme?.quotationWatermarkText || q.business_name_snapshot || businessProfile.business_name || "SHAREEF SONS EVENTS ORGANIZER";
+      return `<div class="q-watermark q-watermark-text" style="opacity:${opacity}">${escapeHtml(text)}</div>`;
+    }
+    return "";
+  }
 
   async function load() {
     const userId = session?.user?.id;
@@ -134,9 +171,9 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   }
 
   async function save() {
-    if (!session?.user?.id) return alert("Please sign in again before saving.");
-    if (!form?.customer_name?.trim()) return alert("Please enter or select a customer.");
-    if (!form.items.some(i => i.description.trim())) return alert("Add at least one service or item.");
+    if (!session?.user?.id) return setFeedback("Please sign in again before saving.");
+    if (!form?.customer_name?.trim()) return setFeedback("Please enter or select a customer.");
+    if (!form.items.some(i => i.description.trim())) return setFeedback("Add at least one service or item.");
 
     const { subtotal, discount, total } = calculate(form.items, form.discount);
     setSaving(true);
@@ -150,7 +187,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
         .single();
       if (customerError) {
         setSaving(false);
-        return alert(customerError.message);
+        return setFeedback(customerError.message);
       }
       customerId = newCustomer.id;
       setCustomers(prev => [...prev, newCustomer]);
@@ -199,7 +236,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       : await supabase.from("ss_quotations").insert(payload);
 
     setSaving(false);
-    if (error) return alert(error.message);
+    if (error) return setFeedback(error.message);
     setForm(null);
     setSelected(null);
     await load();
@@ -208,7 +245,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   async function remove(q) {
     if (!window.confirm(`Delete ${q.quotation_number}?`)) return;
     const { error } = await supabase.from("ss_quotations").delete().eq("id", q.id).eq("user_id", session?.user?.id);
-    if (error) return alert(error.message);
+    if (error) return setFeedback(error.message);
     if (selected?.id === q.id) { setSelected(null); setForm(null); }
     load();
   }
@@ -219,20 +256,20 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     const logo = businessProfile.logo_url || "";
     const rows = items.map(i => `<tr><td>${escapeHtml(i.description)}</td><td>${i.quantity}</td><td>Rs. ${money(i.rate)}</td><td>Rs. ${money(Number(i.quantity) * Number(i.rate))}</td></tr>`).join("");
     const html = `<!doctype html><html><head><title>${q.quotation_number}</title><style>
-      @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#171717;margin:0;font-size:12px}
-      .head{display:flex;justify-content:space-between;border-bottom:2px solid #c7a44a;padding-bottom:12px}.brand{display:flex;gap:12px;align-items:center}.logo{width:58px;height:58px;object-fit:contain}.name{font-size:20px;font-weight:800}.muted{color:#666;font-size:11px}
-      h1{font-size:24px;margin:20px 0 5px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7f6f2;padding:12px;border-radius:8px;margin:15px 0}
-      table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{background:#171717;color:#fff}td:nth-child(n+2),th:nth-child(n+2){text-align:right}
-      .totals{margin-left:auto;width:260px;margin-top:15px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:16px;font-weight:800;border-top:2px solid #171717;margin-top:5px;padding-top:8px}
+      @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:${themeColor("foreground","#171717")};margin:0;font-size:12px;background:#fff;position:relative;min-height:269mm}.q-watermark{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:0;pointer-events:none;overflow:hidden}.q-watermark-logo img{width:auto;height:auto;max-width:58%;max-height:36%;object-fit:contain;object-position:center}.q-watermark-text{font-size:42px;font-weight:900;letter-spacing:4px;transform:rotate(-32deg);text-align:center;color:#777;white-space:pre-wrap}.head,h1,.meta,table,.totals,.notes,.footer{position:relative;z-index:1}
+      .head{display:flex;justify-content:space-between;border-bottom:2px solid ${themeColor("headingColor","#c7a44a")};background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#ffffff")};padding:12px;border-radius:8px}.brand{display:flex;gap:12px;align-items:center}.logo{width:58px;height:58px;object-fit:contain}.name{font-size:20px;font-weight:800}.muted{color:#666;font-size:11px}
+      h1{font-size:24px;margin:20px 0 5px;color:${themeColor("headingColor","#8f6f08")}}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:${themeColor("footerBackground","#f7f6f2")};color:${themeColor("foreground","#171717")};padding:12px;border-radius:8px;margin:15px 0}
+      table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}th{background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#fff")}}td:nth-child(n+2),th:nth-child(n+2){text-align:right}
+      .totals{margin-left:auto;width:260px;margin-top:15px}.line{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:16px;font-weight:800;border-top:2px solid ${themeColor("headingColor","#171717")};margin-top:5px;padding-top:8px;color:${themeColor("headingColor","#171717")}}
       .notes{margin-top:25px}.footer{margin-top:50px;display:flex;justify-content:space-between}.sign{min-width:180px;border-top:1px solid #444;padding-top:6px;text-align:center}
-      </style></head><body><div class="head"><div class="brand">${logo ? `<img class="logo" src="${escapeAttr(logo)}">` : ""}<div><div class="name">${escapeHtml(businessProfile.business_name || "Shareef Sons Events Organizer")}</div><div class="muted">${escapeHtml(businessProfile.address || "")}</div><div class="muted">${escapeHtml(businessProfile.phone || "")}</div></div></div><div><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span class="muted">${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div></div>
+      </style></head><body>${quotationWatermarkMarkup(q)}<div class="head"><div class="brand">${logo ? `<img class="logo" src="${escapeAttr(logo)}">` : ""}<div><div class="name">${escapeHtml(businessProfile.business_name || "Shareef Sons Events Organizer")}</div><div class="muted">${escapeHtml(businessProfile.address || "")}</div><div class="muted">${escapeHtml(businessProfile.phone || "")}</div></div></div><div><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span class="muted">${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div></div>
       <h1>Quotation</h1><div class="meta"><div><b>Customer</b><br>${escapeHtml(customer.name || "")}<br>${escapeHtml(customer.phone || "")}<br>${escapeHtml(customer.address || "")}</div><div><b>Event</b><br>${escapeHtml(q.event_type || "Event")}<br>Date: ${escapeHtml(q.event_date || "TBC")} ${escapeHtml(q.event_time || "")}<br>Venue: ${escapeHtml(q.venue || "TBC")}<br>Guests: ${escapeHtml(String(q.guests || "TBC"))}</div></div>
       <table><thead><tr><th>Service / Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="totals"><div class="line"><span>Subtotal</span><b>Rs. ${money(q.subtotal)}</b></div><div class="line"><span>Discount</span><b>Rs. ${money(q.discount)}</b></div><div class="line grand"><span>Total</span><b>Rs. ${money(q.total)}</b></div><div class="line"><span>Advance required</span><b>Rs. ${money(q.advance_required)}</b></div></div>
       ${q.notes ? `<div class="notes"><b>Notes</b><p>${escapeHtml(q.notes)}</p></div>` : ""}<div class="notes"><b>Terms & Conditions</b><p>${escapeHtml(q.terms || "")}</p></div>
       <div class="footer"><div class="sign">Customer Approval</div><div class="sign">Authorized Signature</div></div><script>window.onload=()=>window.print()<\/script></body></html>`;
     const win = window.open("", "_blank", "width=900,height=1000");
-    if (!win) return alert("Please allow pop-ups to print the quotation.");
+    if (!win) return setFeedback("Please allow pop-ups to print the quotation.");
     win.document.write(html); win.document.close();
   }
 
@@ -255,13 +292,44 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     ].filter(Boolean).join("\\n");
   }
 
-  function shareQuotationOnWhatsApp(q) {
-    const customer = customerMap[q.customer_id] || {};
-    const rawPhone = q.customer_whatsapp_snapshot || customer.whatsapp_number || q.customer_phone_snapshot || customer.phone || "";
-    const phone = String(rawPhone).replace(/[^0-9]/g, "").replace(/^0/, "92");
-    const message = encodeURIComponent(quotationShareText(q) + "\n\nShareef Sons Events Organizer");
-    const url = phone ? `https://wa.me/${phone}?text=${message}` : `https://wa.me/?text=${message}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+  async function shareQuotationOnWhatsApp(q) {
+    let sheet = null;
+    try {
+      sheet = document.createElement("div");
+      sheet.className = "q-a4-sheet q-gallery-capture";
+      sheet.innerHTML = quotationMarkup(q);
+      document.body.appendChild(sheet);
+      await Promise.all(Array.from(sheet.querySelectorAll("img")).map(img => new Promise(resolve => {
+        if (img.complete) return resolve();
+        img.onload = resolve; img.onerror = resolve;
+      })));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const canvas = await html2canvas(sheet, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: "#fff", width: 794, windowWidth: 794 });
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Quotation image could not be created.")), "image/png"));
+      const safeNumber = String(q.quotation_number || "quotation").replace(/[^a-zA-Z0-9_-]/g, "-");
+      const fileName = `quotation-${safeNumber}.png`;
+      const text = quotationShareText(q);
+      if (Capacitor.isNativePlatform()) {
+        const base64 = canvas.toDataURL("image/png").split(",")[1];
+        const written = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache, recursive: true });
+        await Share.share({ title: `Quotation ${q.quotation_number}`, text, files: [written.uri], dialogTitle: "Send quotation image" });
+      } else {
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          await navigator.share({ title: `Quotation ${q.quotation_number}`, text, files: [file] });
+        } else {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url; link.download = fileName; link.click();
+          URL.revokeObjectURL(url);
+          setFeedback("Quotation image download ho gayi. Ab WhatsApp chat mein attachment ke taur par bhej dein.");
+        }
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") setFeedback(e?.message || "Quotation image WhatsApp par share nahi ho saki.");
+    } finally {
+      sheet?.remove();
+    }
   }
 
   async function shareQuotation(q) {
@@ -273,12 +341,12 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
         await navigator.share({ title: `Quotation ${q.quotation_number}`, text });
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-        alert("Quotation details copied. WhatsApp mein paste kar sakte hain.");
+        setFeedback("Quotation details copied. WhatsApp mein paste kar sakte hain.");
       } else {
-        alert(text);
+        setFeedback(text);
       }
     } catch (e) {
-      if (e?.name !== "AbortError") alert(e?.message || "Could not share quotation.");
+      if (e?.name !== "AbortError") setFeedback(e?.message || "Could not share quotation.");
     }
   }
 
@@ -291,12 +359,14 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
     const businessPhone = q.business_phone_snapshot || businessProfile.phone || "";
     const rows = items.map(i => `<tr><td>${escapeHtml(i.description)}</td><td>${i.quantity}</td><td>Rs. ${money(i.rate)}</td><td>Rs. ${money(Number(i.quantity) * Number(i.rate))}</td></tr>`).join("");
     return `
-      <div class="q-a4-brand">
+      <div class="q-a4-paper" style="position:relative;background:#fff;color:${themeColor("foreground","#171717")};">
+      ${quotationWatermarkMarkup(q)}
+      <div class="q-a4-brand" style="${designTheme?.applyToQuotation === true ? `background:${themeColor("headerBackground","#171717")};color:${themeColor("headerText","#ffffff")};border-color:${themeColor("headingColor","#c7a44a")};` : "background:#fff;color:#171717;border-color:#c7a44a;"}">
         <div class="q-a4-brand-left">${logo ? `<img src="${escapeAttr(logo)}" crossorigin="anonymous" alt="">` : ""}<div><div class="q-a4-business-name">${escapeHtml(businessName)}</div><div class="q-a4-muted">${escapeHtml(businessAddress)}</div><div class="q-a4-muted">${escapeHtml(businessPhone)}</div></div></div>
         <div class="q-a4-number"><b>QUOTATION</b><br>${escapeHtml(q.quotation_number)}<br><span>${q.created_at ? new Date(q.created_at).toLocaleDateString("en-GB") : ""}</span></div>
       </div>
-      <h1 class="q-a4-title">Quotation</h1>
-      <div class="q-a4-meta">
+      <h1 class="q-a4-title" style="color:${themeColor("headingColor","#8f6f08")}">Quotation</h1>
+      <div class="q-a4-meta" style="background:${themeColor("footerBackground","#f7f6f2")};color:${themeColor("foreground","#171717")}">
         <div><b>Customer</b><br>${escapeHtml(q.customer_name_snapshot || customer.name || "Customer")}<br>${escapeHtml(q.customer_phone_snapshot || customer.phone || "")}<br>${escapeHtml(q.customer_address_snapshot || customer.address || "")}</div>
         <div><b>Event</b><br>${escapeHtml(q.event_type || "Event")}<br>Date: ${escapeHtml(q.event_date || "TBC")} ${escapeHtml(q.event_time || "")}<br>Venue: ${escapeHtml(q.venue || "TBC")}<br>Guests: ${escapeHtml(String(q.guests || "TBC"))}</div>
       </div>
@@ -304,7 +374,8 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       <div class="q-a4-totals"><div><span>Subtotal</span><b>Rs. ${money(q.subtotal)}</b></div><div><span>Discount</span><b>Rs. ${money(q.discount)}</b></div><div class="grand"><span>Total</span><b>Rs. ${money(q.total)}</b></div><div><span>Advance required</span><b>Rs. ${money(q.advance_required)}</b></div></div>
       ${q.notes ? `<div class="q-a4-notes"><b>Notes</b><p>${escapeHtml(q.notes)}</p></div>` : ""}
       <div class="q-a4-notes"><b>Terms & Conditions</b><p>${escapeHtml(q.terms || "")}</p></div>
-      <div class="q-a4-signs"><div>Customer Approval</div><div>Authorized Signature</div></div>
+      <div class="q-a4-signs" style="border-color:${themeColor("headingColor","#c7a44a")}"><div>Customer Approval</div><div>Authorized Signature</div></div>
+      </div>
     `;
   }
 
@@ -352,17 +423,17 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
           albumIdentifier: album.identifier,
           fileName: fileName.replace(/\\.png$/i, "")
         });
-        alert("Quotation Gallery mein save ho gayi.");
+        setFeedback("Quotation Gallery mein save ho gayi.");
       } else {
         const link = document.createElement("a");
         link.href = dataUrl;
         link.download = fileName;
         link.click();
-        alert("Quotation image save/download ho gayi.");
+        setFeedback("Quotation image save/download ho gayi.");
       }
     } catch (e) {
       console.error("Quotation gallery save error", e);
-      alert(e?.message || "Quotation gallery mein save nahi ho saki.");
+      setFeedback(e?.message || "Quotation gallery mein save nahi ho saki.");
     } finally {
       sheet?.remove();
       setGallerySaving(false);
@@ -395,13 +466,13 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
       })
       .eq("id", q.id);
     if (error) {
-      alert(error.message);
+      setFeedback(error.message);
       return;
     }
     if (onConvertToBooking) {
       onConvertToBooking(next, customerMap[q.customer_id] || { id: q.customer_id || "", name: q.customer_name_snapshot || "" });
     } else {
-      alert("Quotation approved.");
+      setFeedback("Quotation approved.");
     }
     load();
   }
@@ -409,6 +480,7 @@ export default function QuotationManager({ businessProfile = {}, onConvertToBook
   if (form) {
     const totals = calculate(form.items, form.discount);
     return <>
+    {feedback && <div className="q-feedback" role="status"><span>{feedback}</span><button type="button" onClick={() => setFeedback("")} aria-label="Dismiss message">×</button></div>}
     <div className="quotation-page">
       <div className="quotation-top"><button className="q-back" onClick={() => setForm(null)}>← Back</button><div><h2>{selected ? "Edit Quotation" : "New Quotation"}</h2><p>{form.quotation_number}</p></div><div /></div>
       <div className="q-form-grid">
